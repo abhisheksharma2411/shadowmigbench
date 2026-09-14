@@ -1,0 +1,260 @@
+{
+  "config": {
+    "n_orders": 200,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "headline": {
+    "defects": 11,
+    "max_share_of_orders_affected": 0.41823899371069184,
+    "min_share_of_orders_affected": 0.0,
+    "n_needing_three_or_more": 8,
+    "needing_three_or_more_commands_on_one_key": [
+      "capture_after_chargeback",
+      "chargeback_sign",
+      "expires_after_capture",
+      "fee_on_gross",
+      "not_idempotent",
+      "overwriting_capture",
+      "status_on_partial_refund",
+      "unclamped_refund"
+    ],
+    "rarest": [
+      {
+        "defect": "emits_in_shadow",
+        "share": 0.0
+      },
+      {
+        "defect": "missing_initial_state",
+        "share": 0.05660377358490566
+      },
+      {
+        "defect": "overwriting_capture",
+        "share": 0.09433962264150944
+      }
+    ]
+  },
+  "per_defect": {
+    "capture_after_chargeback": {
+      "defect_class": "missing_guard",
+      "first_depth": [
+        4,
+        4,
+        4
+      ],
+      "first_index": [
+        63,
+        4,
+        9
+      ],
+      "mean_commands_on_key_before_visible": 4.0,
+      "mean_first_index": 25.333333333333332,
+      "min_commands_on_key_before_visible": 4,
+      "orders_affected": 60,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.09433962264150944
+    },
+    "chargeback_sign": {
+      "defect_class": "sign",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        32,
+        2,
+        6
+      ],
+      "mean_commands_on_key_before_visible": 3.0,
+      "mean_first_index": 13.333333333333334,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 120,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.18867924528301888
+    },
+    "emits_in_shadow": {
+      "defect_class": "unstubbed_sink",
+      "first_depth": [],
+      "first_index": [],
+      "mean_commands_on_key_before_visible": 0.0,
+      "mean_first_index": null,
+      "min_commands_on_key_before_visible": 0,
+      "orders_affected": 0,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.0
+    },
+    "expires_after_capture": {
+      "defect_class": "state_transition",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        5,
+        27,
+        53
+      ],
+      "mean_commands_on_key_before_visible": 3.0,
+      "mean_first_index": 28.333333333333332,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 60,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.09433962264150944
+    },
+    "fee_on_gross": {
+      "defect_class": "numeric_semantics",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        4,
+        7,
+        7
+      ],
+      "mean_commands_on_key_before_visible": 3.25,
+      "mean_first_index": 6.0,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 240,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.37735849056603776
+    },
+    "missing_initial_state": {
+      "defect_class": "initial_state",
+      "first_depth": [
+        0,
+        0,
+        0
+      ],
+      "first_index": [
+        0,
+        0,
+        0
+      ],
+      "mean_commands_on_key_before_visible": 0.0,
+      "mean_first_index": 0.0,
+      "min_commands_on_key_before_visible": 0,
+      "orders_affected": 36,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.05660377358490566
+    },
+    "not_idempotent": {
+      "defect_class": "idempotency",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        31,
+        17,
+        41
+      ],
+      "mean_commands_on_key_before_visible": 3.0,
+      "mean_first_index": 29.666666666666668,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 60,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.09433962264150944
+    },
+    "overwriting_capture": {
+      "defect_class": "accumulation",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        57,
+        46,
+        34
+      ],
+      "mean_commands_on_key_before_visible": 3.0,
+      "mean_first_index": 45.666666666666664,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 60,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.09433962264150944
+    },
+    "status_on_partial_refund": {
+      "defect_class": "state_transition",
+      "first_depth": [
+        3,
+        3,
+        3
+      ],
+      "first_index": [
+        4,
+        7,
+        16
+      ],
+      "mean_commands_on_key_before_visible": 3.3333333333333335,
+      "mean_first_index": 9.0,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 180,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.2830188679245283
+    },
+    "truncated_fee": {
+      "defect_class": "numeric_semantics",
+      "first_depth": [
+        2,
+        2,
+        2
+      ],
+      "first_index": [
+        3,
+        1,
+        4
+      ],
+      "mean_commands_on_key_before_visible": 2.0,
+      "mean_first_index": 2.6666666666666665,
+      "min_commands_on_key_before_visible": 2,
+      "orders_affected": 266,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.41823899371069184
+    },
+    "unclamped_refund": {
+      "defect_class": "missing_guard",
+      "first_depth": [
+        4,
+        3,
+        3
+      ],
+      "first_index": [
+        35,
+        22,
+        7
+      ],
+      "mean_commands_on_key_before_visible": 3.5,
+      "mean_first_index": 21.333333333333332,
+      "min_commands_on_key_before_visible": 3,
+      "orders_affected": 120,
+      "orders_total": 636,
+      "runs": 3,
+      "share_of_orders_affected": 0.18867924528301888
+    }
+  },
+  "provenance": {
+    "git": "unversioned",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-14T22:46:43Z"
+  }
+}

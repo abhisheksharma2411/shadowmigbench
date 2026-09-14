@@ -1,0 +1,131 @@
+{
+  "config": {
+    "bounds": [
+      0,
+      50,
+      100,
+      200,
+      400,
+      800,
+      1600,
+      5000,
+      20000,
+      100000
+    ],
+    "n_orders": 150,
+    "seeds": [
+      1,
+      2
+    ]
+  },
+  "headline": {
+    "correctness_invariant_to_bound": true,
+    "distinct_precisions": [
+      1.0
+    ],
+    "distinct_recalls": [
+      1.0
+    ],
+    "false_positives_at_any_bound": 0,
+    "lagging_keys_at_max": 0,
+    "lagging_keys_at_zero": 4022
+  },
+  "provenance": {
+    "git": "unversioned",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-14T22:46:02Z"
+  },
+  "sweep": [
+    {
+      "bound": 0,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 4022,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 30
+    },
+    {
+      "bound": 50,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 1495,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 2865
+    },
+    {
+      "bound": 100,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 546,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 3893
+    },
+    {
+      "bound": 200,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 300,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4278
+    },
+    {
+      "bound": 400,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 283,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4578
+    },
+    {
+      "bound": 800,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4861
+    },
+    {
+      "bound": 1600,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4861
+    },
+    {
+      "bound": 5000,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4861
+    },
+    {
+      "bound": 20000,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4861
+    },
+    {
+      "bound": 100000,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "lagging_keys": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undetermined_events": 4861
+    }
+  ]
+}

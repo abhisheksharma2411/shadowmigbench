@@ -1,0 +1,25 @@
+TITLE
+Behind Is Not Wrong: Live State and Effect Equivalence for Stateful Migrations
+
+AUTHORS
+Abhishek Sharma
+
+PRIMARY CLASS
+cs.SE
+
+CROSS-LIST
+cs.DB
+
+COMMENTS
+6 pages, 4 figures, 4 tables. Artifact (contract, corpus, dual-store
+configuration, all raw results) archived at DOI 10.5281/zenodo.PLACEHOLDER;
+`make reproduce` rebuilds every figure and table from the raw results.
+
+REPORT NUMBER / JOURNAL REFERENCE / MSC CLASS
+(leave blank)
+
+EXTERNAL DOI
+(add the Zenodo DOI once minted)
+
+ACM CLASS
+D.2.7; D.2.5; H.2.4

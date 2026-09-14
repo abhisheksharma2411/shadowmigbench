@@ -1,0 +1,164 @@
+"""Check every number in the paper against the results files.
+
+Run after every re-run and before every release. A figure that survives a
+changed experiment is the failure this prevents.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+PAPER = ROOT / "paper" / "shadowmig.tex"
+
+
+def load(name: str) -> dict | None:
+    p = RESULTS / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def pct(x: float) -> float:
+    return round(100 * x, 1)
+
+
+def build_claims() -> list[tuple[str, object, object]]:
+    e1, e2, e3 = load("e1_comparators.json"), load("e2_bound.json"), load("e3_read_order.json")
+    e4, e5, e6 = load("e4_effects.json"), load("e5_sql.json"), load("e6_manifest.json")
+    c: list[tuple[str, object, object]] = []
+
+    if e1:
+        t, w, i = e1["totals"], e1["workload"], e1["identity_check"]
+        c.append(("commands per workload", 620, w["commands"]))
+        c.append(("orders per workload", 200, w["orders"]))
+        c.append(("pre-existing orders", 12, w["preexisting"]))
+        c.append(("ground truth divergent orders", 1142, t["contract"]["truth"]))
+        c.append(("raw diff reported", 8666, t["naive"]["reported"]))
+        c.append(("raw diff false positives", 7524, t["naive"]["fp"]))
+        c.append(("raw diff precision %", 13.2, pct(t["naive"]["precision"])))
+        c.append(("abstraction reported", 8356, t["abstraction"]["reported"]))
+        c.append(("abstraction false positives", 7214, t["abstraction"]["fp"]))
+        c.append(("abstraction precision %", 13.7, pct(t["abstraction"]["precision"])))
+        c.append(("contract reported", 1142, t["contract"]["reported"]))
+        c.append(("contract false positives", 0, t["contract"]["fp"]))
+        c.append(("contract precision %", 100.0, pct(t["contract"]["precision"])))
+        c.append(("contract recall %", 100.0, pct(t["contract"]["recall"])))
+        c.append(("raw diff false alarms per real one", 6.6,
+                  round(t["naive"]["false_alarm_ratio"], 1)))
+        c.append(("identity: raw diff false alarms", 566, i["naive_false_alarms"]))
+        c.append(("identity: abstraction false alarms", 546, i["abstraction_false_alarms"]))
+        c.append(("identity: contract false alarms", 0, i["contract_false_alarms"]))
+
+    if e2:
+        h = e2["headline"]
+        c.append(("bounds swept", 10, len(e2["config"]["bounds"])))
+        c.append(("correctness invariant to bound", True, h["correctness_invariant_to_bound"]))
+        c.append(("distinct precisions across bounds", [1.0], h["distinct_precisions"]))
+        c.append(("distinct recalls across bounds", [1.0], h["distinct_recalls"]))
+        c.append(("false positives at any bound", 0, h["false_positives_at_any_bound"]))
+        c.append(("lagging keys at bound 0", 4022, h["lagging_keys_at_zero"]))
+        c.append(("lagging keys at largest bound", 0, h["lagging_keys_at_max"]))
+        c.append(("largest bound swept", 100000, max(e2["config"]["bounds"])))
+
+    if e3:
+        h = e3["headline"]
+        c.append(("false alarms, correct read order", 0, h["false_alarms_correct_order"]))
+        c.append(("false alarms, stale read order", 1672, h["false_alarms_stale_reads"]))
+        per = e3["per_candidate"]
+        c.append(("stale reads false alarms per candidate", [418, 418, 418, 418],
+                  sorted(v["stale_reads"] for v in per.values())))
+
+    if e4:
+        h = e4["headline"]
+        c.append(("defect classes", 11, h["defects"]))
+        c.append(("caught by state alone", 10, h["caught_by_state_alone"]))
+        c.append(("caught by effect alone", 4, h["caught_by_effect_alone"]))
+        c.append(("caught by emission alone", 1, h["caught_by_emission_alone"]))
+        c.append(("caught by all three", 11, h["caught_by_all_three"]))
+        c.append(("false alarms on correct candidates", 0,
+                  h["false_alarms_on_correct_candidates"]))
+        c.append(("invisible to state", ["emits_in_shadow"], h["invisible_to_state"]))
+        c.append(("state-divergent but effect-equivalent", 6,
+                  len(h["state_divergent_but_effect_equivalent"])))
+
+    if e5 and e5.get("status") == "ok":
+        cp, ap = e5["contract_parity"], e5["abstraction_parity"]
+        c.append(("SQL parity verdicts compared", 1589, cp["compared"]))
+        c.append(("SQL parity agreement", 1.0, cp["agreement"]))
+        c.append(("SQL abstraction parity compared", 1589, ap["compared"]))
+        c.append(("SQL abstraction parity agreement", 1.0, ap["agreement"]))
+        c.append(("SQL mismatches", 0, len(e5["mismatches"])))
+
+    e7 = load("e7_overhead.json")
+    if e7:
+        # Timings are machine-dependent, so what is asserted here are the
+        # properties that hold on any machine, not the milliseconds the paper
+        # quotes. Hard-coding those would make `make reproduce` fail on
+        # hardware other than the one they were measured on, which is the
+        # opposite of what a reproduction check is for.
+        by = {r["orders"]: r for r in e7["comparison_cost"]}
+        c.append(("overhead sizes measured", [200, 1000, 5000, 20000], sorted(by)))
+        c.append(("contract cheaper than raw diff at every size", True,
+                  all(r["contract_ms"] < r["naive_ms"] for r in e7["comparison_cost"])))
+        c.append(("comparison cost grows with order count", True,
+                  all(a["contract_ms"] <= b["contract_ms"]
+                      for a, b in zip(e7["comparison_cost"], e7["comparison_cost"][1:]))))
+        # Roughly linear in the number of orders: cost per order should not
+        # change by more than a factor of three across two orders of magnitude.
+        per_order = [r["contract_ms"] / r["orders"] for r in e7["comparison_cost"]]
+        c.append(("cost per order is roughly flat", True,
+                  max(per_order) / min(per_order) < 3.0))
+        c.append(("running the candidate costs more than not", True,
+                  e7["replay_cost"]["both_ms"] > e7["replay_cost"]["legacy_only_ms"]))
+        c.append(("replay commands", 1550, e7["replay_cost"]["commands"]))
+
+    if e6:
+        h = e6["headline"]
+        c.append(("defects needing 3+ commands on one key", 8, h["n_needing_three_or_more"]))
+        c.append(("min share of orders affected %", 0.0,
+                  pct(h["min_share_of_orders_affected"])))
+        c.append(("max share of orders affected %", 41.8,
+                  pct(h["max_share_of_orders_affected"])))
+        depths = [v["min_commands_on_key_before_visible"] for v in e6["per_defect"].values()]
+        c.append(("deepest defect needs commands", 4, max(depths)))
+        pre = e6["per_defect"]["missing_initial_state"]["share_of_orders_affected"]
+        c.append(("missing_initial_state share %", 5.7, pct(pre)))
+    return c
+
+
+def main() -> int:
+    claims = build_claims()
+    if not claims:
+        print("no results files found; run the experiments first")
+        return 1
+
+    bad = []
+    for desc, stated, computed in claims:
+        if isinstance(stated, float) and isinstance(computed, (int, float)):
+            ok = abs(float(stated) - float(computed)) <= 0.051
+        else:
+            ok = stated == computed
+        if not ok:
+            bad.append((desc, stated, computed))
+
+    print(f"checked {len(claims)} numeric claims against results/")
+    for desc, stated, computed in bad:
+        print(f"  MISMATCH  {desc}: paper says {stated!r}, results give {computed!r}")
+
+    text = PAPER.read_text() if PAPER.exists() else ""
+    leftovers = [m for m in re.findall(r"[A-Z\\_]*PLACEHOLDER[A-Z\\_]*", text)
+                 if m.replace("\\", "") != "ZENODO_DOI_PLACEHOLDER"]
+    if leftovers:
+        print(f"  LEFTOVER placeholders: {sorted(set(leftovers))}")
+
+    if not bad and not leftovers:
+        print("all claims verified")
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

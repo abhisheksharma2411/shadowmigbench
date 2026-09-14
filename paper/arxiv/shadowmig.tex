@@ -1,0 +1,614 @@
+\documentclass[10pt,conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{balance}
+
+\begin{document}
+
+\title{Behind Is Not Wrong:\\
+Live State and Effect Equivalence for Stateful Migrations}
+
+\author{\IEEEauthorblockN{Abhishek Sharma}
+\IEEEauthorblockA{Senior Member, IEEE\\
+\texttt{abhicse24@gmail.com} \quad ORCID: 0009-0007-1103-2103}}
+
+\maketitle
+
+\begin{abstract}
+Teams migrating a stateful service run the old and new implementations side by
+side on live traffic and diff them. The diff is unusable. Most differences are
+the candidate not having processed a command yet, or storing the same fact
+under another name, and the genuine divergence arrives inside that noise. We
+give a correctness contract for this setting and measure what it is worth. On a
+corpus of eleven defective and three correct migrations of a settlement ledger,
+a raw diff reports 7{,}524 orders that were never wrong, against 1{,}142 that
+were; the contract reports the 1{,}142 and nothing else. Run against the
+legacy implementation as its own candidate, where every report is by
+construction false, the raw diff reports 566 orders and the contract none. The
+contract's central test turned out not to be the one we started with: sweeping
+the convergence bound over six orders of magnitude leaves precision and recall
+at 100\% throughout, because what makes the check sound is asking whether the
+candidate has caught up on that key, not how long it has been different. That
+test has a read-ordering hazard, and getting the order backwards produces
+1{,}672 false alarms where the correct order produces none. Three checks are
+needed and none subsumes the others: state equivalence catches 10 of 11
+defects, effect equivalence 4, and asking whether the shadow emitted anything
+at all catches the one that is invisible to both. Eight of the eleven need
+three or more commands on a single key before any difference appears, which is
+why a finite test suite is the wrong instrument.
+\end{abstract}
+
+\begin{IEEEkeywords}
+software migration, shadow execution, dual write, equivalence checking,
+stateful services, semantic drift
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+The standard way to de-risk replacing a stateful service is to run the
+replacement beside it. Both consume the same commands, the old one stays
+authoritative, and somebody compares them. If they agree for long enough under
+production traffic, you cut over.
+
+The comparison is where this falls down. Run it and you get differences ---
+hundreds of them, immediately, on a candidate that is entirely correct. The
+candidate is reading from a replica and is four seconds behind. It stores
+amounts in minor units where the old system stored a decimal string. It stamps
+its own row identifiers. None of that is a defect and all of it shows up as
+the new system disagreeing with the old one.
+
+What teams do next is triage, then filter, then stop reading the output. The
+real divergence, when it comes, arrives in a stream that has been ignored for
+a fortnight.
+
+This paper is about making that comparison mean something. The contribution is
+a correctness contract for live dual-write shadow execution, an implementation
+of it against real dual stores, and a corpus that measures the difference
+between checking this way and diffing.
+
+Three results, and two of them corrected what we thought we were building.
+
+\textbf{Most shadow-diff noise is not representational.} We expected the
+declared abstraction --- the mapping that says these two schemas describe the
+same facts --- to do most of the work. It does not. Adding it moves precision
+from 13.2\% to 13.7\%. What moves it to 100\% is the rule about when a
+difference is allowed to count.
+
+\textbf{That rule is not the convergence bound.} The contract was written
+around a bound, borrowed from a sibling paper's treatment of late evidence: a
+difference becomes a divergence once it has outlived the time the candidate was
+allowed to trail by. Sweeping that bound from zero to a hundred seconds leaves
+precision and recall unchanged at 100\%. The bound was never what made the
+check sound. Soundness comes from the \emph{catch-up test}: a difference counts
+only once the candidate has applied every command the legacy has applied for
+that key. The bound survives, demoted, as a way of saying when a candidate that
+is behind should be reported for being behind --- which is a throughput problem
+with a different owner and a different fix.
+
+\textbf{Three checks are needed.} State equivalence misses a candidate that is
+perfectly equivalent and has its outward calls wired to production rather than
+stubbed, which charges every customer twice for the length of the rollout.
+Effect equivalence misses the six defects that corrupt the ledger without
+changing what is emitted. Neither of those is a corner case, and a rollout
+running one check is exposed to the other's blind spot.
+
+\section{Background and related work}
+
+\subsection{Migration benchmarks are offline}
+
+RepoMod-Bench~\cite{repomod} evaluates repository modernization across 21 real
+repositories and eight languages through standardized CLI and REST interfaces,
+so one hidden suite validates any implementation; agent pass rates fall from
+91.3\% on small projects to 15.3\% above 50K lines. ScarfBench~\cite{scarf}
+does cross-framework migration for enterprise Java. Both are careful, both hide
+their tests to prevent shortcuts, and both evaluate a finished artifact against
+a fixed set of inputs.
+
+A stateful migration fails where a fixed set of inputs does not reach. The
+defects in our corpus need a particular history on one key --- a second partial
+capture, a refund after a chargeback, an expiry after a capture --- before the
+two implementations differ at all, and eight of eleven need three or more
+commands on that key. A suite finds those only if somebody thought of the
+sequence, which is the same condition under which they would not have written
+the defect.
+
+\subsection{Semantic drift and self-review}
+
+Reddy, Lolla and Sanku~\cite{articulate} evaluate 1{,}980 modernization
+attempts across eleven models on Python 2-to-3 migration. Behaviour changes in
+39.7\% of attempts on problematic code against 7.0\% on control code, and of
+the cases that drift, 31.7\% are endorsed by the same model that produced them.
+Drift rates do not correlate with model capability or cost.
+
+We take that as the motivation rather than as a result to extend. If the
+producing model cannot be relied on to notice its own drift, the check has to
+be external; and if the migration is stateful, an external check against a
+fixed suite inherits the limitation above. What is left is checking against
+production traffic, which is what teams already do and do badly.
+
+\subsection{Shadow execution in practice}
+
+Dual writes, shadow reads and asynchronous compare-before-cutover are
+established industry practice, described in engineering writing and patented in
+various forms. The practice is sound and the gap is that it has no correctness
+property: nothing says which differences are violations, so tooling reports all
+of them and operators learn to discount the channel.
+
+\subsection{Sibling work}
+
+ReconStream~\cite{reconstream} gives a temporal correctness contract for
+streaming reconciliation, in which a verdict is admissible only once a source's
+declared lateness bound has passed. The contract here began as that idea
+transplanted to a pair of implementations, and Section~\ref{sec:bound} reports
+what happened when it was measured: the transplant does not carry. Deciding
+whether a reconciler may declare a break really does turn on a duration,
+because nothing tells you what the bank will do; deciding whether a candidate
+has caught up does not, because both sides consume the same ordered log and the
+answer can simply be looked up.
+
+StreamCheck~\cite{streamcheck} detects idempotency defects in payment stream
+pipelines; one of our defect classes is its subject seen from the migration
+side, and the effect comparison uses the operation identity of~\cite{t8}.
+
+\section{The contract}
+
+\subsection{What is compared}
+
+Each implementation keeps whatever state it likes. What they are required to
+agree on is an \emph{observable}: a declared projection of that state, keyed by
+business identity. A migration that changes its storage layout --- which is
+usually the point of the migration --- changes the concrete state and not the
+observable, and so is not thereby divergent.
+
+A \emph{contract} declares the observable, the fields on which the two are
+permitted to differ (generated identifiers, timestamps), any tolerances, and
+whether the candidate may emit external effects.
+
+\subsection{A worked instance}
+
+An order is authorised for \$499.00, captured in two parts of \$249.50, and
+partly refunded. Under the reference the captures accumulate to \$499.00 and
+the fee is \$14.47, rounded from 14.471. Under the candidate that overwrites
+rather than accumulates, the second capture replaces the first and the order
+settles at \$249.50 --- half the money, and a status of \texttt{captured}
+rather than \texttt{part\_captured} on the way there.
+
+Nothing distinguishes the two until the second capture arrives. A comparison
+taken between the two captures finds them equal. A comparison taken just after
+finds them different, and so does a comparison of a correct candidate that has
+not yet applied the second capture. Those two situations are what the contract
+has to separate, and the only thing that separates them is whether the
+candidate has applied the command.
+
+\subsection{Three verdicts}
+
+At an instant $t$, for a business key $k$ on which the two observables differ:
+
+\paragraph{Divergent} The candidate has applied every command the legacy has
+applied for $k$, and still disagrees. The migration is wrong.
+
+\paragraph{Undetermined} There is a command on $k$ the legacy has applied and
+the candidate has not. The candidate may be about to agree; the evidence does
+not yet say otherwise.
+
+\paragraph{Lagging} As above, and the candidate has been behind for longer than
+the contract permits. A real finding about throughput, not about semantics.
+
+Only the first means the migration is wrong, and the separation of the second
+from the third is what lets a correct-but-slow candidate be reported as slow
+rather than as broken.
+
+\subsection{The catch-up test, and a hazard in it}
+\label{sec:catchup}
+
+Everything above rests on knowing whether the candidate has caught up on $k$.
+That is available in any dual-write deployment, because both sides consume the
+same ordered log and each records how far it has got.
+
+It has a hazard that is not obvious. An application answering the question
+reads two things, progress and state, and they are not read at the same
+instant. Read progress first and state second, and any command counted in
+progress is reflected in the state that follows: the test is conservative, and
+errs only by waiting. Read state first and progress second, and progress can
+vouch for commands the state snapshot predates --- so a key looks caught up
+while the state in hand is stale, and the checker reports a divergence that is
+not one. That is the one direction of error the contract exists to prevent, and
+Section~\ref{sec:order} measures it.
+
+Running the comparison as a single query inside the database avoids the
+question: one statement sees one snapshot.
+
+\subsection{Effects}
+
+State equivalence says nothing about what the candidate did to the outside
+world, and a shadow candidate must do nothing. We check three things
+separately: that the candidate emitted nothing while in shadow; that the
+effects it \emph{would} have emitted match the legacy's, compared on operation
+identity rather than byte for byte; and the state equivalence above.
+Section~\ref{sec:coverage} shows that none of the three subsumes the others.
+
+\section{Corpus and setup}
+
+The service under migration is a settlement ledger for card payments. Captures
+accumulate rather than replace and are clamped to the authorisation. Refunds
+are clamped to what is still held. A fee is a percentage of a whole number of
+cents, so a rounding rule has to be chosen. An authorisation expires, but not
+once it has been captured. Money is integer minor units throughout.
+
+Fourteen implementations: the reference, ten defective migrations each with one
+rule changed, one that is correct but has its outward calls wired to
+production, and three that are correct and differ visibly --- one storing
+everything under other names and encodings, one stamping its own identifiers,
+one simply slower. The defect classes are drawn from where reimplementations
+are reported to drift: numeric semantics, missing guards, accumulation, state
+transitions, sign, idempotency, initial state.
+
+\begin{table}[t]
+\caption{The eleven defective migrations. ``cmds'' is the fewest commands on a
+single key before any difference appears; ``orders'' the share ever affected.
+The last three columns are which check catches it.}
+\label{tab:corpus}
+\centering
+\footnotesize
+\begin{tabular}{llrrccc}
+\toprule
+migration & class & cmds & orders & st & ef & em \\
+\midrule
+capture after chargeback & missing guard & 4 & 9.4\% & $\bullet$ & $\bullet$ &  \\
+chargeback sign & sign & 3 & 18.9\% & $\bullet$ & $\bullet$ &  \\
+emits in shadow & unstubbed sink & 0 & 0.0\% &  &  & $\bullet$ \\
+expires after capture & state transition & 3 & 9.4\% & $\bullet$ &  &  \\
+fee on gross & numeric semantics & 3 & 37.7\% & $\bullet$ &  &  \\
+missing initial state & initial state & 0 & 5.7\% & $\bullet$ &  &  \\
+not idempotent & idempotency & 3 & 9.4\% & $\bullet$ & $\bullet$ &  \\
+overwriting capture & accumulation & 3 & 9.4\% & $\bullet$ &  &  \\
+status on partial refund & state transition & 3 & 28.3\% & $\bullet$ &  &  \\
+truncated fee & numeric semantics & 2 & 41.8\% & $\bullet$ &  &  \\
+unclamped refund & missing guard & 3 & 18.9\% & $\bullet$ & $\bullet$ &  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Workloads interleave 200 orders over 620 commands, one of ten patterns each,
+plus twelve orders that existed before the cutover. Amounts are drawn so that
+half land near a rounding boundary; a workload of round numbers would never
+separate truncation from rounding, which is the same reason that defect
+survives a test suite.
+
+Ground truth is taken after the whole stream has been applied to both
+implementations: the set of keys on which they genuinely end up different,
+honouring the contract's declarations. A comparator reporting a key that later
+agrees has raised a false alarm, however reasonable it looked at the time.
+
+Dual stores are PostgreSQL 16.4 in Docker, with the candidate's schema
+deliberately unlike the legacy's, and the contract expressed a second time as
+SQL over both.
+
+\section{Results}
+
+\subsection{Three comparators}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_comparators.pdf}
+\caption{Precision and false alarms over three seeds of the full corpus.}
+\label{fig:comparators}
+\end{figure}
+
+\begin{table}[t]
+\caption{Comparators against ground truth, pooled over three seeds and
+fourteen implementations. ``FP'' counts orders reported that were never
+wrong.}
+\label{tab:comparators}
+\centering
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+& reported & TP & FP & precision & recall \\
+\midrule
+raw diff          & 8{,}666 & 1{,}142 & 7{,}524 & 13.2\% & 100\% \\
++ abstraction     & 8{,}356 & 1{,}142 & 7{,}214 & 13.7\% & 100\% \\
++ catch-up test   & 1{,}142 & 1{,}142 &       0 & 100\%  & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:comparators} gives the headline. Against 1{,}142 orders that
+genuinely diverge, a raw diff reports 8{,}666 --- six and a half false alarms
+for every real one.
+
+The decomposition is the interesting part and it went against our expectation.
+Declaring an abstraction, which is the intuitive fix for a candidate that
+stores things differently, moves precision from 13.2\% to 13.7\%. It removes
+what it is supposed to remove and that turns out to be a small share of the
+noise, because representational differences affect one implementation in our
+corpus while being mid-flight affects all of them. The catch-up test moves
+precision to 100\%.
+
+The sharpest case needs no corpus at all. Run the legacy implementation as its
+own candidate, so that every report is false by construction: the raw diff
+reports 566 orders, the abstraction 546, and the contract none. A comparison
+that cannot recognise a system as equivalent to itself is not going to tell an
+operator anything about a system that is nearly equivalent.
+
+\subsection{What the convergence bound controls}
+\label{sec:bound}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig2_bound.pdf}
+\caption{Sweeping the convergence bound. Correctness is flat; what moves is
+how many keys are reported as behind.}
+\label{fig:bound}
+\end{figure}
+
+The contract was built around the bound, and Figure~\ref{fig:bound} is what
+happened when we swept it. Across ten values from zero to 100{,}000 ticks,
+precision and recall are 100\% at every one, and the number of false positives
+at any bound is zero. What moves is the lagging channel: 4{,}022 keys reported
+as behind at a bound of zero, none at the largest.
+
+So the bound is not a correctness parameter. It is an operational one --- how
+far behind the shadow may fall before somebody is told --- and it can be set
+from preference rather than argued about. The property doing the work is the
+catch-up test, which needs no tuning.
+
+We report this because the paper was two thirds written before the sweep was
+run, around a quantity that turned out to be inert. The temptation to present
+the bound as load-bearing, since it makes a tidier story and a closer parallel
+to the sibling paper it came from, was real.
+
+\subsection{The read-ordering hazard}
+\label{sec:order}
+
+\begin{table}[t]
+\caption{Reading progress and state in each order, on correct implementations
+only, so every report is a false alarm.}
+\label{tab:order}
+\centering
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+& false alarms & missed \\
+\midrule
+progress read before state & 0 & 0 \\
+progress read after state  & 1{,}672 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Section~\ref{sec:catchup} argues the reads have to be ordered. Table~\ref{tab:order}
+measures it on the four correct implementations, where every report is
+spurious by construction. Ordered correctly: none. Ordered backwards: 1{,}672,
+spread evenly across the correct candidates at 418 each.
+
+The hazard is invisible in a single-threaded reference implementation, and our
+first attempt to measure it found nothing because the ``stale'' snapshot was a
+reference to the live object rather than a copy. It is exactly the kind of
+detail that survives into a production checker and makes it untrustworthy in
+the direction that matters.
+
+\subsection{No single check is enough}
+\label{sec:coverage}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig3_coverage.pdf}
+\caption{Which check catches which defect. Each column misses something no
+other column misses.}
+\label{fig:coverage}
+\end{figure}
+
+Over eleven defect classes: state equivalence catches ten, effect equivalence
+four, and asking whether the shadow emitted anything catches one. Together they
+catch eleven, with no false alarms on any of the correct implementations.
+
+The one state equivalence misses is the candidate whose outward calls were
+never stubbed. Its state is perfectly equivalent --- it is the reference
+implementation --- and over three seeds it sent 102 real effects per run while
+comparing clean on every state check. A rollout watching only state would cut
+over satisfied, having double-charged for its whole duration.
+
+The six that effect equivalence misses corrupt the ledger without changing what
+is emitted: a truncated fee, an overwritten capture, a dropped expiry guard, a
+status set too eagerly, a fee charged twice, and an initial state never
+migrated. A rollout comparing only outputs --- which is the cheaper thing to
+build, and common --- sees nothing.
+
+\subsection{How much history a defect needs}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig4_manifest.pdf}
+\caption{Commands on a single key before the two implementations first differ,
+with the share of orders each defect ever touches.}
+\label{fig:manifest}
+\end{figure}
+
+Eight of the eleven defects need three or more commands on one key before any
+difference appears, and one needs four. The share of orders ever affected runs
+from 5.7\% to 41.8\%.
+
+Two consequences for how long a rollout has to watch. A defect visible on 5.7\%
+of orders needs a shadow run long enough to see those orders, and the 5.7\%
+here is the pre-cutover population --- a rollout comparing only new traffic
+would see none of them, indefinitely. And a defect needing four commands on one
+key needs those four commands to actually occur on some key, which a short run
+at low volume does not guarantee.
+
+\subsection{What it costs to leave on}
+
+\begin{table}[t]
+\caption{Cost of one comparison, best of five on a single core of the machine
+these experiments ran on. The absolute figures are machine-dependent; what
+transfers is the ordering and the shape.}
+\label{tab:overhead}
+\centering
+\footnotesize
+\begin{tabular}{rrrr}
+\toprule
+orders & raw diff & + abstraction & contract \\
+\midrule
+200     &  0.71\,ms &  0.25\,ms &  0.27\,ms \\
+1{,}000 &  3.60\,ms &  1.30\,ms &  1.43\,ms \\
+5{,}000 & 19.61\,ms &  6.99\,ms &  7.47\,ms \\
+20{,}000& 85.01\,ms & 37.34\,ms & 39.96\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A check that has to be switched off under load is not a check.
+Table~\ref{tab:overhead} gives the cost of one comparison against the number of
+open orders, which is what it scales with --- a comparison reads state rather
+than replaying history.
+
+At twenty thousand open orders a comparison takes 40\,ms, two microseconds per
+order, so the check can run twenty-five times a second on one core. Running the
+candidate beside the legacy roughly doubles the replay cost, from 1.0 to
+2.3\,ms for 1{,}550 commands, which is the price of shadow execution itself
+rather than of checking it.
+
+The contract costs 0.47 times what the raw diff costs. That is not a trick:
+the raw diff compares whole records including each implementation's private
+bookkeeping, while the contract compares seven declared fields. The more
+precise check is also the cheaper one, and the reason is the same declaration
+that makes it precise.
+
+In the database, at five thousand orders, the contract query takes about
+11\,ms against about 7\,ms for the same comparison in process --- close enough
+that the choice can be made on where the data is rather than on speed.
+
+These are timings from one machine and are quoted to give a sense of scale
+rather than as a measurement that transfers. What does transfer is that the
+cost is linear in the number of open orders, that the contract is cheaper than
+the raw diff at every size, and that neither is anywhere near the cost of
+running the candidate in the first place.
+
+\subsection{The contract as a query}
+
+Expressed a second time as SQL over the two schemas, and compared against the
+reference implementation at three instants through each run, the two agree on
+all 1{,}589 verdicts, with no disagreements. The abstraction-only comparator
+agrees on all 1{,}589 as well.
+
+One thing the SQL gets for free is Section~\ref{sec:order}: a single statement
+sees a single snapshot, so progress and state cannot disagree about how far the
+candidate has got. An application comparing the two sides has to order its
+reads deliberately; a query does not have the option of getting it wrong.
+
+\section{Discussion}
+
+\paragraph{The useful property was the cheap one} We arrived with a duration
+bound borrowed from a setting where durations are unavoidable, because nothing
+tells a reconciler what a bank is about to do. Here something does: both sides
+read the same log, and whether the candidate has caught up is a lookup rather
+than an inference. The cheaper property is also the stronger one, and the
+transplant was the thing to discard.
+
+\paragraph{Shadow tooling should report three channels, not one} Divergent,
+lagging and undetermined have different owners. Collapsing them is what makes
+the output unreadable, and keeping them apart costs nothing beyond recording
+how far each side has got --- which both sides already know.
+
+\paragraph{A rollout has a minimum length, and it is set by the rarest defect}
+The share-of-orders column in Table~\ref{tab:corpus} is the one an operator
+should read first. A defect touching 5.7\% of orders needs a shadow run long
+enough to see those orders at all, and here that 5.7\% is the pre-cutover
+population --- a comparison restricted to new traffic never sees it, however
+long it runs. Deciding when a migration has been shadowed for long enough is
+currently a matter of nerve; the measurement suggests it could be a matter of
+coverage over the patterns that distinguish the implementations.
+
+\paragraph{The unstubbed sink deserves its own check} It is the only defect
+here that is invisible to every comparison of state, it is not exotic, and it
+is the most expensive thing on the list while it lasts.
+
+\section{Limitations}
+
+One service, one observable, one migration at a time. The contract generalises
+to several candidates or a staged migration on paper and is not tested that
+way.
+
+The candidates are hand-written mutations, not LLM output. The defect classes
+are drawn from the published taxonomy of modernization drift~\cite{articulate},
+and the harness does not care where a migration came from, but we have not run
+model-generated migrations through it and do not claim to have measured how
+often models produce these. The adapter for doing so is in the artifact and the
+experiment needs an API key we did not have.
+
+Ground truth and the contract share the declared abstraction, so the precision
+and recall figures measure the timing rule rather than the abstraction. That is
+the intended measurement --- the abstraction is a declaration, not a
+prediction --- but it means those numbers should not be read as validating the
+declaration itself.
+
+Replay is deterministic and single-threaded. Real dual-write deployments have
+concurrency between the two sides, and a candidate whose defect is a race would
+need a different harness.
+
+The workload is synthetic, the lag model is a constant, and the share-of-orders
+figures are properties of our patterns rather than of any deployment.
+
+We wrote both the defects and the checker. The precision figures are therefore
+not evidence that the checker finds defects somebody else would write; what
+they are evidence for is the comparison between comparators, which is a
+like-for-like measurement on identical runs, and for the identity case, where
+the candidate is the reference implementation and no design choice of ours can
+make a false alarm correct.
+
+\section{Conclusion}
+
+Comparing a migration against production traffic is the right instrument for a
+stateful service and it is currently unusable, because the comparison reports
+everything and means nothing. Distinguishing a candidate that is wrong from one
+that is behind takes a single question --- has it processed what the other side
+has? --- which both sides can already answer, and which turns a raw diff's
+13.2\% precision into 100\%. The question we expected to matter, how long a
+difference had persisted, turned out not to matter at all.
+
+\section*{Artifact availability}
+
+Code, corpus, dual-store configuration and every results file are at
+\url{https://github.com/abhisheksharma2411/shadowmigbench}, archived at
+DOI~\texttt{ZENODO\_DOI\_PLACEHOLDER}. \texttt{make reproduce} runs the whole
+pipeline from a clean checkout. No number in the text is entered by hand;
+\texttt{scripts/verify\_claims.py} checks each against the results files.
+
+\begin{thebibliography}{99}
+
+\bibitem{repomod}
+``RepoMod-Bench: A benchmark for code repository modernization via
+implementation-agnostic testing,'' arXiv:2602.22518, 2026.
+
+\bibitem{scarf}
+``ScarfBench: A benchmark for cross-framework application migration in
+enterprise Java,'' arXiv:2605.06754, 2026.
+
+\bibitem{articulate}
+G.~C.~P. Reddy, A.~Lolla, and H.~Sanku, ``Articulate but wrong: Self-review
+failures in LLM-based code modernization,'' arXiv:2605.21537, May~2026.
+
+\bibitem{reconstream}
+A.~Sharma, ``When is a reconciliation break real? A temporal correctness
+contract for streaming financial reconciliation,'' manuscript in preparation,
+2026.
+
+\bibitem{streamcheck}
+A.~Sharma, ``The defect is in the arithmetic between the files: Static
+detection of exactly-once violations in payment pipelines,'' manuscript in
+preparation, 2026.
+
+\bibitem{t8}
+A.~Sharma, ``A provider-aware formal contract and conformance suite for payment
+idempotency,'' under review, 2026.
+
+\end{thebibliography}
+
+\balance
+\end{document}

@@ -1,0 +1,60 @@
+{
+  "comparison_cost": [
+    {
+      "abstraction_ms": 0.24995800004035118,
+      "contract_ms": 0.2682920003280742,
+      "naive_ms": 0.710249999883672,
+      "orders": 200
+    },
+    {
+      "abstraction_ms": 1.3037919998168945,
+      "contract_ms": 1.4257920001909952,
+      "naive_ms": 3.6023339998791926,
+      "orders": 1000
+    },
+    {
+      "abstraction_ms": 6.994875000145839,
+      "contract_ms": 7.469124999715859,
+      "naive_ms": 19.611166999766283,
+      "orders": 5000
+    },
+    {
+      "abstraction_ms": 37.34187500003827,
+      "contract_ms": 39.95841699997982,
+      "naive_ms": 85.01174999992145,
+      "orders": 20000
+    }
+  ],
+  "config": {
+    "note": "best of N, single core",
+    "repeats": 5,
+    "sizes": [
+      200,
+      1000,
+      5000,
+      20000
+    ]
+  },
+  "headline": {
+    "comparisons_per_second_at_20k": 25.02601642103352,
+    "contract_ms_at_20k_orders": 39.95841699997982,
+    "contract_us_per_order_at_20k": 1.9979208499989909,
+    "contract_vs_naive_at_20k": 0.4700340482347057
+  },
+  "provenance": {
+    "git": "unversioned",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-14T22:51:49Z"
+  },
+  "replay_cost": {
+    "both_ms": 2.275249999911466,
+    "commands": 1550,
+    "legacy_only_ms": 1.0152499999094289
+  },
+  "sql_cost": {
+    "abstraction_sql_ms": 8.476083999994444,
+    "contract_sql_ms": 11.245334000250296,
+    "orders": 5000
+  }
+}

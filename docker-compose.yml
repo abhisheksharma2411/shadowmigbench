@@ -1,0 +1,24 @@
+# Dual stores for the shadow rollout.
+#
+# Two schemas in one PostgreSQL instance, one per implementation, because that
+# is how a dual-write migration is actually deployed: the candidate gets its
+# own tables and the comparison is a query across both. Running the check where
+# the data already is, rather than by pulling both sides into a process, is
+# part of the argument that it is cheap enough to leave on.
+services:
+  stores:
+    image: postgres:16.4-alpine
+    container_name: shadowmig-stores
+    environment:
+      POSTGRES_USER: shadowmig
+      POSTGRES_PASSWORD: shadowmig
+      POSTGRES_DB: shadowmig
+    ports:
+      - "55433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shadowmig -d shadowmig"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data

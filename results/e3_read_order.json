@@ -1,0 +1,52 @@
+{
+  "config": {
+    "cadence": 200,
+    "candidates": "correct implementations only, so every report is a false alarm",
+    "convergence_bound": 400,
+    "lag": 120,
+    "n_orders": 150,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "headline": {
+    "false_alarms_correct_order": 0,
+    "false_alarms_stale_reads": 1672
+  },
+  "per_candidate": {
+    "generates_own_ids": {
+      "correct_order": 0,
+      "stale_reads": 418
+    },
+    "legacy": {
+      "correct_order": 0,
+      "stale_reads": 418
+    },
+    "representational_rewrite": {
+      "correct_order": 0,
+      "stale_reads": 418
+    },
+    "slow_but_correct": {
+      "correct_order": 0,
+      "stale_reads": 418
+    }
+  },
+  "provenance": {
+    "git": "unversioned",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-14T22:46:02Z"
+  },
+  "totals": {
+    "correct_order": {
+      "false_alarms": 0,
+      "missed": 0
+    },
+    "stale_reads": {
+      "false_alarms": 1672,
+      "missed": 0
+    }
+  }
+}

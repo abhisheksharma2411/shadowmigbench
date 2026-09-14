@@ -1,0 +1,5 @@
+# Contract, comparators, corpus and runner: standard library only.
+# These are for the figures, the tests and the PostgreSQL dual store.
+matplotlib>=3.8
+pytest>=8.0
+psycopg[binary]>=3.1

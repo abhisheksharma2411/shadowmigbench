@@ -1,0 +1,587 @@
+{
+  "config": {
+    "contract": {
+      "candidate_may_emit": true,
+      "convergence_bound": 400,
+      "name": "ledger-v2",
+      "nondeterministic_fields": [
+        "internal_id"
+      ],
+      "tolerances": {}
+    },
+    "convergence_bound": 400,
+    "n_orders": 200,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "identity_check": {
+    "abstraction_false_alarms": 546,
+    "contract_false_alarms": 0,
+    "naive_false_alarms": 566,
+    "note": "candidate is the legacy implementation; every report is a false alarm"
+  },
+  "per_candidate": {
+    "capture_after_chargeback": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 492,
+          "precision": 0.10869565217391304,
+          "recall": 1.0,
+          "reported": 552,
+          "tp": 60
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 60,
+          "tp": 60
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 506,
+          "precision": 0.10600706713780919,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 60
+        }
+      },
+      "defect_class": "missing_guard",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 60
+    },
+    "chargeback_sign": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 432,
+          "precision": 0.21739130434782608,
+          "recall": 1.0,
+          "reported": 552,
+          "tp": 120
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 120,
+          "tp": 120
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 446,
+          "precision": 0.21201413427561838,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 120
+        }
+      },
+      "defect_class": "sign",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 120
+    },
+    "emits_in_shadow": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 546,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 546,
+          "tp": 0
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 0,
+          "tp": 0
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 566,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 0
+        }
+      },
+      "defect_class": "unstubbed_sink",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 0
+    },
+    "expires_after_capture": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 500,
+          "precision": 0.10714285714285714,
+          "recall": 1.0,
+          "reported": 560,
+          "tp": 60
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 60,
+          "tp": 60
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 506,
+          "precision": 0.10600706713780919,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 60
+        }
+      },
+      "defect_class": "state_transition",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 60
+    },
+    "fee_on_gross": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 310,
+          "precision": 0.43636363636363634,
+          "recall": 1.0,
+          "reported": 550,
+          "tp": 240
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 240,
+          "tp": 240
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 330,
+          "precision": 0.42105263157894735,
+          "recall": 1.0,
+          "reported": 570,
+          "tp": 240
+        }
+      },
+      "defect_class": "numeric_semantics",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 240
+    },
+    "generates_own_ids": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 546,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 546,
+          "tp": 0
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 0,
+          "tp": 0
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 566,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 0
+        }
+      },
+      "defect_class": "nondeterminism",
+      "is_defective": false,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 0
+    },
+    "legacy": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 546,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 546,
+          "tp": 0
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 0,
+          "tp": 0
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 566,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 0
+        }
+      },
+      "defect_class": "reference",
+      "is_defective": false,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 0
+    },
+    "missing_initial_state": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 546,
+          "precision": 0.061855670103092786,
+          "recall": 1.0,
+          "reported": 582,
+          "tp": 36
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 36,
+          "tp": 36
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 566,
+          "precision": 0.059800664451827246,
+          "recall": 1.0,
+          "reported": 602,
+          "tp": 36
+        }
+      },
+      "defect_class": "initial_state",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 36
+    },
+    "not_idempotent": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 499,
+          "precision": 0.1073345259391771,
+          "recall": 1.0,
+          "reported": 559,
+          "tp": 60
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 60,
+          "tp": 60
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 519,
+          "precision": 0.10362694300518134,
+          "recall": 1.0,
+          "reported": 579,
+          "tp": 60
+        }
+      },
+      "defect_class": "idempotency",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 60
+    },
+    "overwriting_capture": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 487,
+          "precision": 0.10968921389396709,
+          "recall": 1.0,
+          "reported": 547,
+          "tp": 60
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 60,
+          "tp": 60
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 507,
+          "precision": 0.10582010582010581,
+          "recall": 1.0,
+          "reported": 567,
+          "tp": 60
+        }
+      },
+      "defect_class": "accumulation",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 60
+    },
+    "representational_rewrite": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 546,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 546,
+          "tp": 0
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 0,
+          "tp": 0
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 639,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 639,
+          "tp": 0
+        }
+      },
+      "defect_class": "representation",
+      "is_defective": false,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 0
+    },
+    "slow_but_correct": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 600,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 600,
+          "tp": 0
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 0,
+          "tp": 0
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 600,
+          "precision": 0.0,
+          "recall": 1.0,
+          "reported": 600,
+          "tp": 0
+        }
+      },
+      "defect_class": "lag",
+      "is_defective": false,
+      "lagging_keys": 559,
+      "runs": 3,
+      "truth": 0
+    },
+    "status_on_partial_refund": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 426,
+          "precision": 0.21978021978021978,
+          "recall": 1.0,
+          "reported": 546,
+          "tp": 120
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 120,
+          "tp": 120
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 446,
+          "precision": 0.21201413427561838,
+          "recall": 1.0,
+          "reported": 566,
+          "tp": 120
+        }
+      },
+      "defect_class": "state_transition",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 120
+    },
+    "truncated_fee": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 308,
+          "precision": 0.4634146341463415,
+          "recall": 1.0,
+          "reported": 574,
+          "tp": 266
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 266,
+          "tp": 266
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 311,
+          "precision": 0.4610051993067591,
+          "recall": 1.0,
+          "reported": 577,
+          "tp": 266
+        }
+      },
+      "defect_class": "numeric_semantics",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 266
+    },
+    "unclamped_refund": {
+      "comparators": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 430,
+          "precision": 0.21818181818181817,
+          "recall": 1.0,
+          "reported": 550,
+          "tp": 120
+        },
+        "contract": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "reported": 120,
+          "tp": 120
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 450,
+          "precision": 0.21052631578947367,
+          "recall": 1.0,
+          "reported": 570,
+          "tp": 120
+        }
+      },
+      "defect_class": "missing_guard",
+      "is_defective": true,
+      "lagging_keys": 0,
+      "runs": 3,
+      "truth": 120
+    }
+  },
+  "provenance": {
+    "git": "unversioned",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-14T22:45:53Z"
+  },
+  "totals": {
+    "abstraction": {
+      "false_alarm_ratio": 6.3169877408056045,
+      "fn": 0,
+      "fp": 7214,
+      "precision": 0.136668262326472,
+      "recall": 1.0,
+      "reported": 8356,
+      "tp": 1142,
+      "truth": 1142
+    },
+    "contract": {
+      "false_alarm_ratio": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "reported": 1142,
+      "tp": 1142,
+      "truth": 1142
+    },
+    "naive": {
+      "false_alarm_ratio": 6.588441330998249,
+      "fn": 0,
+      "fp": 7524,
+      "precision": 0.1317793676436649,
+      "recall": 1.0,
+      "reported": 8666,
+      "tp": 1142,
+      "truth": 1142
+    }
+  },
+  "workload": {
+    "commands": 620,
+    "fingerprint": "efced1e8f35b2f54",
+    "horizon": 12708,
+    "kinds": {
+      "AUTHORIZE": 200,
+      "CAPTURE": 240,
+      "CHARGEBACK": 40,
+      "EXPIRE": 40,
+      "REFUND": 100
+    },
+    "orders": 200,
+    "patterns": {
+      "authorize_then_expire": 20,
+      "capture_then_chargeback_then_refund": 20,
+      "capture_then_expire": 20,
+      "chargeback_then_capture": 20,
+      "duplicate_commands": 20,
+      "over_refund_attempt": 20,
+      "partial_refund": 20,
+      "refund_then_refund": 20,
+      "simple_capture": 20,
+      "split_capture": 20
+    },
+    "preexisting": 12
+  }
+}
