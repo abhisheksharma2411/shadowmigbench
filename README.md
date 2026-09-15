@@ -46,7 +46,7 @@ all?**
 ## Reproducing
 
 ```bash
-make reproduce     # stores up, E1-E7, figures, paper, tests, claim check
+make reproduce     # stores up, E1-E8, figures, paper, tests, claim check
 make fast          # everything that doesn't need PostgreSQL
 make verify        # check every number in the paper against results/
 ```
@@ -62,7 +62,7 @@ src/shadowmig/
   runner.py      drive both sides with lag, compare on a cadence
   workload.py    command sequences built so defects need a history
   stores.py      dual PostgreSQL schemas; the contract again as SQL
-experiments/     E1-E7, each writing one JSON to results/
+experiments/     E1-E8, each writing one JSON to results/
 ```
 
 ## Honest limitations

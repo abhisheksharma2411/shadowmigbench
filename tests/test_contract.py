@@ -105,3 +105,96 @@ def test_declared_nondeterministic_fields_are_not_differences():
     candidate.observable = lambda: obs            # type: ignore[assignment]
     assert not contract_check(legacy, candidate, ct, at=1_000, outstanding={})
     assert abstraction_only(legacy, candidate, ct, at=1_000) == []
+
+
+def test_a_per_record_tolerance_hides_a_systematic_shave():
+    """The paper's negative result, as an executable claim."""
+    from shadowmig.candidates import ShavesWithinTolerance
+    from shadowmig.shadow import aggregate_drift
+
+    ShavesWithinTolerance.shave = 1
+    ct = MigrationContract(name="t", convergence_bound=400,
+                           nondeterministic_fields=frozenset({"internal_id"}),
+                           tolerances={"fees": 5, "net": 5},
+                           candidate_may_emit=True)
+    w = build_workload(seed=1, n_orders=200)
+    r = run_shadow(w, ShavesWithinTolerance, ct)
+    assert r.contract.keys_reported == set()
+    assert len(r.truly_divergent) > 100
+    assert aggregate_drift(r.final_legacy, r.final_candidate, ct)["signed"]["fees"] > 0
+
+
+def test_the_aggregate_bound_catches_it():
+    from shadowmig.candidates import ShavesWithinTolerance
+    from shadowmig.shadow import aggregate_drift
+
+    ShavesWithinTolerance.shave = 1
+    ct = MigrationContract(name="t", convergence_bound=400,
+                           nondeterministic_fields=frozenset({"internal_id"}),
+                           tolerances={"fees": 5, "net": 5},
+                           aggregate_bounds={"fees": 100, "net": 100},
+                           candidate_may_emit=True)
+    w = build_workload(seed=1, n_orders=200)
+    r = run_shadow(w, ShavesWithinTolerance, ct)
+    assert aggregate_drift(r.final_legacy, r.final_candidate, ct)["breached"]
+
+
+def test_the_aggregate_bound_leaves_honest_rounding_alone():
+    """Without this the bound would be a check that fails every migration."""
+    from shadowmig.candidates import RoundsBothWays
+    from shadowmig.shadow import aggregate_drift
+
+    ct = MigrationContract(name="t", convergence_bound=400,
+                           nondeterministic_fields=frozenset({"internal_id"}),
+                           tolerances={"fees": 5, "net": 5},
+                           aggregate_bounds={"fees": 100, "net": 100},
+                           candidate_may_emit=True)
+    w = build_workload(seed=1, n_orders=200)
+    r = run_shadow(w, RoundsBothWays, ct)
+    drift = aggregate_drift(r.final_legacy, r.final_candidate, ct)
+    assert not drift["breached"]
+    # And the absolute deviation is comparable to the shave's, which is why
+    # the bound has to be on the signed sum rather than on total deviation.
+    assert drift["absolute"]["fees"] > 100
+
+
+def test_the_bidirectional_control_is_stable_across_processes():
+    """Python salts string hashing, so the direction must not come from hash()."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    code = (
+        "import sys; sys.path.insert(0, %r)\n"
+        "from shadowmig.candidates import RoundsBothWays\n"
+        "from shadowmig.model import MigrationContract\n"
+        "from shadowmig.runner import run_shadow\n"
+        "from shadowmig.shadow import aggregate_drift\n"
+        "from shadowmig.workload import build_workload\n"
+        "ct = MigrationContract(name='t', convergence_bound=400,\n"
+        "                       tolerances={'fees': 5},\n"
+        "                       aggregate_bounds={'fees': 100},\n"
+        "                       candidate_may_emit=True)\n"
+        "r = run_shadow(build_workload(seed=1, n_orders=200), RoundsBothWays, ct)\n"
+        "print(aggregate_drift(r.final_legacy, r.final_candidate, ct)['signed']['fees'])\n"
+    ) % str(root / "src")
+    runs = {subprocess.run([sys.executable, "-c", code], capture_output=True,
+                           text=True, check=True).stdout.strip()
+            for _ in range(2)}
+    assert len(runs) == 1, runs
+
+
+def test_the_tolerance_probes_stay_out_of_the_main_catalogue():
+    """E1's recall is about defects the contract claims to catch.
+
+    A defect it declares itself unable to catch would drag that number down
+    while saying nothing about it, so the two probes are kept separate and
+    this asserts the separation rather than leaving it to file order.
+    """
+    from shadowmig.candidates import ALL, TOLERANCE_PROBES, TOLERANCE_PROBE_CLASS
+
+    names = {c.name for c in ALL}
+    assert names.isdisjoint({c.name for c in TOLERANCE_PROBES})
+    assert set(TOLERANCE_PROBE_CLASS) == {c.name for c in TOLERANCE_PROBES}
+    assert set(DEFECT_CLASS).isdisjoint(TOLERANCE_PROBE_CLASS)

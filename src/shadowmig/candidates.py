@@ -25,6 +25,8 @@ shadow deployment does; ``shadow_safe = False`` marks the one that does not.
 
 from __future__ import annotations
 
+import hashlib
+
 from typing import Any
 
 from .model import Command, Observable
@@ -326,4 +328,78 @@ BENIGN_CLASS = {
     "representational_rewrite": "representation",
     "generates_own_ids": "nondeterminism",
     "slow_but_correct": "lag",
+}
+
+
+class ShavesWithinTolerance(LegacyLedger):
+    """Short by a fixed amount on every capture, and small enough to be allowed.
+
+    A migration contract lets a field be compared with a tolerance. The
+    declaration is sensible on its face -- two implementations may round a fee
+    differently, and failing a migration over a cent is not useful -- and it is
+    a per-comparison allowance with no aggregate counterpart. A candidate that
+    is short by exactly the tolerance on every order is inside the allowance on
+    every comparison and short by the tolerance times the order count in total.
+
+    This is the defect the contract is not merely poor at detecting but
+    declared unable to detect, which is a different thing and worth exhibiting
+    rather than describing. Its size is set by the harness to match whatever
+    tolerance is under test.
+    """
+
+    name = "shaves_within_tolerance"
+    #: Minor units removed from each capture's fee. Set by the experiment.
+    shave = 1
+
+    def apply(self, c: Command) -> None:
+        super().apply(c)
+        if c.kind != CAPTURE:
+            return
+        a = self._account(c.key)
+        if a.fees >= self.shave:
+            a.fees -= self.shave
+
+
+class RoundsBothWays(LegacyLedger):
+    """Off by a cent in either direction, which is what a tolerance is for.
+
+    The control for :class:`ShavesWithinTolerance`. Two implementations that
+    compute a fee in a different but equivalent order disagree by a cent on
+    some orders and by a cent the other way on others, and a migration that
+    failed over that would be useless. The per-record tolerance permits both
+    this and the shave; the aggregate bound has to permit this one and not the
+    other, or it is not worth adding.
+
+    The direction is a function of the business key, so a run is reproducible
+    and the split is close to even without being random. It is a digest rather
+    than ``hash``: Python salts string hashing per process, which would make
+    this candidate's drift differ between runs and quietly turn the control
+    into noise.
+    """
+
+    name = "rounds_both_ways"
+
+    def apply(self, c: Command) -> None:
+        super().apply(c)
+        if c.kind != CAPTURE:
+            return
+        a = self._account(c.key)
+        digest = hashlib.blake2b(c.key.encode(), digest_size=8).digest()
+        step = 1 if digest[0] % 2 == 0 else -1
+        if a.fees + step >= 0:
+            a.fees += step
+
+
+#: The two candidates E8 uses, kept out of ``DEFECTIVE`` on purpose.
+#:
+#: They belong to a different question. The eleven in ``DEFECTIVE`` are defects
+#: the contract is meant to catch, and adding a defect it declares itself
+#: unable to catch to that catalogue would lower a recall figure that is about
+#: something else. These two are a matched pair -- one systematic, one honest
+#: -- and are only meaningful together.
+TOLERANCE_PROBES = (ShavesWithinTolerance, RoundsBothWays)
+
+TOLERANCE_PROBE_CLASS = {
+    "shaves_within_tolerance": "inside_the_declared_tolerance",
+    "rounds_both_ways": "inside_the_declared_tolerance",
 }

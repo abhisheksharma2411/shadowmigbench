@@ -180,6 +180,14 @@ class MigrationContract:
     #: shadow deployment it is not, and an emitted effect is a defect however
     #: equivalent it looks.
     candidate_may_emit: bool = False
+    #: The aggregate counterpart to ``tolerances``: a bound on the *summed*
+    #: signed difference across all keys. A per-record allowance says a single
+    #: comparison may be off by a cent; it says nothing about being off by a
+    #: cent every time, which is what a systematic shave is. A field given a
+    #: tolerance and no aggregate bound is one the contract cannot police in
+    #: total, and :func:`shadowmig.shadow.aggregate_drift` measures what that
+    #: leaves open.
+    aggregate_bounds: dict[str, int] = field(default_factory=dict)
 
     def comparable(self, field_name: str) -> bool:
         return field_name not in self.nondeterministic_fields
@@ -197,4 +205,5 @@ class MigrationContract:
             "nondeterministic_fields": sorted(self.nondeterministic_fields),
             "tolerances": dict(self.tolerances),
             "candidate_may_emit": self.candidate_may_emit,
+            "aggregate_bounds": dict(self.aggregate_bounds),
         }

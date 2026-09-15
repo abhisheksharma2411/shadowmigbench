@@ -1,6 +1,7 @@
 {
   "config": {
     "contract": {
+      "aggregate_bounds": {},
       "candidate_may_emit": true,
       "convergence_bound": 400,
       "name": "ledger-v2",
@@ -521,10 +522,10 @@
     }
   },
   "provenance": {
-    "git": "unversioned",
+    "git": "c5e827ec3abdb4ae7a7223f24c005ed167efba94-dirty",
     "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-14T22:45:53Z"
+    "utc": "2026-09-15T23:53:32Z"
   },
   "totals": {
     "abstraction": {

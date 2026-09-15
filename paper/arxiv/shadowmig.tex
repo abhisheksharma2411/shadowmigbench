@@ -41,7 +41,14 @@ needed and none subsumes the others: state equivalence catches 10 of 11
 defects, effect equivalence 4, and asking whether the shadow emitted anything
 at all catches the one that is invisible to both. Eight of the eleven need
 three or more commands on a single key before any difference appears, which is
-why a finite test suite is the wrong instrument.
+why a finite test suite is the wrong instrument. We then write a defect the
+contract declares itself unable to see --- a cent removed from every capture,
+inside a per-record tolerance --- and confirm it: at a tolerance of two minor
+units the check reports no divergent key while 180 of 200 orders are wrong.
+The fix is an aggregate bound on the summed \emph{signed} difference, which
+separates a systematic shave from the honest bidirectional rounding a
+tolerance exists for; their total deviations are identical and their signed
+sums are 240 against 36.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -490,6 +497,65 @@ cost is linear in the number of open orders, that the contract is cheaper than
 the raw diff at every size, and that neither is anywhere near the cost of
 running the candidate in the first place.
 
+\subsection{What a tolerance leaves open}
+\label{sec:tolerance}
+
+Everything so far measures false alarms, and the contract does well on them.
+The other error deserves the same treatment, and there is one class the
+contract does not merely detect poorly but declares itself unable to detect.
+
+A contract may compare a field with a tolerance. The declaration is sensible on
+its face: two implementations can round a fee differently, and failing a
+migration over a cent helps nobody. It is also an allowance granted one
+comparison at a time, with no aggregate counterpart. A candidate short by
+exactly the tolerance on every order is inside the allowance at every
+comparison and short by the tolerance times the order count in total.
+
+We wrote that candidate. It removes one minor unit from every capture's fee,
+always in the same direction. Against a contract with a tolerance of two minor
+units or more, the check reports \emph{no divergent keys at all} while 180 of
+200 orders are genuinely wrong, on every seed. Nothing about this is subtle;
+it is what the contract says it will do.
+
+\begin{table}[t]
+\caption{Two candidates a per-record tolerance cannot tell apart. Both are
+inside the allowance on every comparison and their total deviations are
+comparable; only the signed sums differ.}
+\label{tab:tolerance}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+candidate & keys reported & $\sum |{\Delta}|$ & $\sum \Delta$ \\
+\midrule
+shaves within tolerance & 0 & 240 & 240 \\
+rounds both ways        & 0 & 240 & 36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The interesting part is the control, because it says what a fix has to avoid.
+A second candidate is off by a minor unit in \emph{either} direction, the
+direction fixed by a digest of the business key. That is exactly the case the
+tolerance exists for, and a check that failed it would fail every honest
+migration. The per-record comparator cannot separate the two, and must not:
+both are inside the allowance everywhere.
+
+What separates them is the sign. Honest rounding goes both ways and cancels; a
+systematic shave does not. Summing the signed per-key differences gives 240
+minor units for the shave and 36 for the rounding, while the \emph{absolute}
+deviations are 240 for both (Table~\ref{tab:tolerance}). A check on total
+deviation would fail both candidates or neither. A check on the signed sum
+separates them, and across every tolerance and seed it fires on every shave and
+on no instance of the control.
+
+So the contract gains a second kind of declaration. A field given a per-record
+tolerance also carries an aggregate bound on the summed signed difference, and
+a field with a tolerance and no aggregate bound is one the contract has
+declared it cannot police in total. That is a small addition and we would
+rather state its shape than its importance: it closes one exhibited hole and
+we make no claim that it closes others.
+
 \subsection{The contract as a query}
 
 Expressed a second time as SQL over the two schemas, and compared against the
@@ -560,7 +626,10 @@ not evidence that the checker finds defects somebody else would write; what
 they are evidence for is the comparison between comparators, which is a
 like-for-like measurement on identical runs, and for the identity case, where
 the candidate is the reference implementation and no design choice of ours can
-make a false alarm correct.
+make a false alarm correct. Section~\ref{sec:tolerance} is the other side of
+the same coin: we also wrote a defect the contract cannot see, and it is worth
+more than one we can, because a recall of one over a catalogue we chose says
+less than a single exhibited blind spot.
 
 \section{Conclusion}
 

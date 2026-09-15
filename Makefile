@@ -36,9 +36,13 @@ fast: setup ## everything that does not need PostgreSQL
 experiments: fast up ## every experiment
 	$(PY) experiments/e5_sql.py
 	$(PY) experiments/e7_overhead.py
+	$(PY) experiments/e8_tolerance.py
 
 figures: ## regenerate every figure from results/
 	$(PY) figures/make_figures.py
+
+arxiv: paper ## rebuild the arXiv submission package
+	$(PY) scripts/make_arxiv.py
 
 paper: figures ## build the PDF
 	cd paper && latexmk -pdf -interaction=nonstopmode shadowmig.tex

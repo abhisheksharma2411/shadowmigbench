@@ -18,6 +18,8 @@ undetermined rather than divergent.
 
 from __future__ import annotations
 
+from typing import Any
+
 from dataclasses import dataclass, field
 
 from .candidates import SlowButCorrect
@@ -58,6 +60,12 @@ class RunResult:
     truly_divergent: set[str] = field(default_factory=set)
     lag: Millis = DEFAULT_LAG
     cadence: Millis = DEFAULT_CADENCE
+    #: Both implementations once the whole stream has been applied. Kept so an
+    #: aggregate check can be run over the final books without replaying, and
+    #: because a per-record comparator is the wrong instrument for a question
+    #: about totals.
+    final_legacy: Any = None
+    final_candidate: Any = None
 
     def as_dict(self) -> dict:
         return {
@@ -179,6 +187,8 @@ def run_shadow(
         truly_divergent=truly,
         lag=lag,
         cadence=cadence,
+        final_legacy=legacy,
+        final_candidate=candidate,
     )
 
 

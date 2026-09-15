@@ -28,6 +28,7 @@ def pct(x: float) -> float:
 def build_claims() -> list[tuple[str, object, object]]:
     e1, e2, e3 = load("e1_comparators.json"), load("e2_bound.json"), load("e3_read_order.json")
     e4, e5, e6 = load("e4_effects.json"), load("e5_sql.json"), load("e6_manifest.json")
+    e8 = load("e8_tolerance.json")
     c: list[tuple[str, object, object]] = []
 
     if e1:
@@ -126,6 +127,21 @@ def build_claims() -> list[tuple[str, object, object]]:
         c.append(("deepest defect needs commands", 4, max(depths)))
         pre = e6["per_defect"]["missing_initial_state"]["share_of_orders_affected"]
         c.append(("missing_initial_state share %", 5.7, pct(pre)))
+    if e8:
+        h = e8["headline"]
+        c.append(("smallest blinding tolerance", 2, h["smallest_blinding_tolerance"]))
+        c.append(("keys reported at that tolerance", 0, h["keys_reported_there"]))
+        c.append(("orders wrong while nothing is reported", 180,
+                  h["orders_wrong_while_nothing_is_reported"]))
+        c.append(("signed drift of the shave", 240, h["signed_drift_there"]))
+        c.append(("signed drift of honest rounding", 36, h["signed_drift_noise"]))
+        c.append(("absolute deviation, shave", 240, h["absolute_deviation_shave"]))
+        c.append(("absolute deviation, rounding", 240, h["absolute_deviation_noise"]))
+        c.append(("the aggregate bound catches every shave", True,
+                  h["aggregate_catches_every_shave"]))
+        c.append(("the aggregate bound spares honest rounding", True,
+                  h["aggregate_never_fires_on_honest_rounding"]))
+
     return c
 
 

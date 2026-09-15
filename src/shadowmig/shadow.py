@@ -260,3 +260,43 @@ def effect_check(
         out.append(Divergence(at, identity[1], kind, Verdict.DIVERGENT,
                               {"identity": list(identity), "legacy": na, "candidate": nb}))
     return out
+
+
+def aggregate_drift(legacy, candidate, contract: MigrationContract) -> dict:
+    """Sum the signed per-key differences on every field with a tolerance.
+
+    A tolerance is an allowance made one comparison at a time, and it is the
+    only part of a migration contract with no aggregate counterpart. A
+    candidate short by exactly the tolerance on every order is inside the
+    allowance at every comparison and short by the tolerance times the order
+    count in total, which the per-record check cannot see because it never
+    adds anything up.
+
+    The signed sum is what distinguishes the two cases a tolerance is meant to
+    permit. Genuine rounding differences go both ways and cancel, so the sum
+    stays near zero while the absolute deviation grows. A systematic shave goes
+    one way and the sum grows with the order count. Reporting both means the
+    check does not fire on the case the tolerance exists for.
+    """
+    obs_l, obs_c = legacy.observable(), candidate.observable()
+    fields = sorted(contract.tolerances)
+    signed = {f: 0 for f in fields}
+    absolute = {f: 0 for f in fields}
+    keys = set(obs_l.values) | set(obs_c.values)
+
+    for key in keys:
+        lrow, crow = obs_l.values.get(key, {}), obs_c.values.get(key, {})
+        for f in fields:
+            lv, cv = lrow.get(f), crow.get(f)
+            if isinstance(lv, int) and isinstance(cv, int):
+                signed[f] += lv - cv
+                absolute[f] += abs(lv - cv)
+
+    breaches = []
+    for f in fields:
+        bound = contract.aggregate_bounds.get(f)
+        if bound is not None and abs(signed[f]) > bound:
+            breaches.append({"field": f, "signed": signed[f], "bound": bound})
+
+    return {"keys": len(keys), "signed": signed, "absolute": absolute,
+            "breaches": breaches, "breached": bool(breaches)}
