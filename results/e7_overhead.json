@@ -1,27 +1,27 @@
 {
   "comparison_cost": [
     {
-      "abstraction_ms": 0.24408299941569567,
-      "contract_ms": 0.26045799313578755,
-      "naive_ms": 0.6949160015210509,
+      "abstraction_ms": 0.25691599876154214,
+      "contract_ms": 0.26649999199435115,
+      "naive_ms": 0.7258330006152391,
       "orders": 200
     },
     {
-      "abstraction_ms": 1.3026670058025047,
-      "contract_ms": 1.3739580026594922,
-      "naive_ms": 3.5906249977415428,
+      "abstraction_ms": 1.3300829887157306,
+      "contract_ms": 1.426707996870391,
+      "naive_ms": 3.7026249920018017,
       "orders": 1000
     },
     {
-      "abstraction_ms": 6.920542000443675,
-      "contract_ms": 7.593707996420562,
-      "naive_ms": 19.09366600739304,
+      "abstraction_ms": 7.3487500048941,
+      "contract_ms": 7.699958005105145,
+      "naive_ms": 20.26541600935161,
       "orders": 5000
     },
     {
-      "abstraction_ms": 39.17616599937901,
-      "contract_ms": 41.60358299850486,
-      "naive_ms": 86.00683299300727,
+      "abstraction_ms": 40.50141599145718,
+      "contract_ms": 41.113957995548844,
+      "naive_ms": 83.68320899899118,
       "orders": 20000
     }
   ],
@@ -36,25 +36,25 @@
     ]
   },
   "headline": {
-    "comparisons_per_second_at_20k": 24.036391289566037,
-    "contract_ms_at_20k_orders": 41.60358299850486,
-    "contract_us_per_order_at_20k": 2.080179149925243,
-    "contract_vs_naive_at_20k": 0.48372415947332253
+    "comparisons_per_second_at_20k": 24.322640017005025,
+    "contract_ms_at_20k_orders": 41.113957995548844,
+    "contract_us_per_order_at_20k": 2.055697899777442,
+    "contract_vs_naive_at_20k": 0.4913047490332796
   },
   "provenance": {
-    "git": "135be10ccaff3e01f6041a86b18d000998c5acb5",
+    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
     "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T01:46:32Z"
+    "utc": "2026-09-16T02:03:01Z"
   },
   "replay_cost": {
-    "both_ms": 2.3275830026250333,
+    "both_ms": 2.3619170096935704,
     "commands": 1550,
-    "legacy_only_ms": 1.0040830093203112
+    "legacy_only_ms": 1.0756249976111576
   },
   "sql_cost": {
-    "abstraction_sql_ms": 8.946083005866967,
-    "contract_sql_ms": 12.824416000512429,
+    "abstraction_sql_ms": 10.149666995857842,
+    "contract_sql_ms": 14.762833001441322,
     "orders": 5000
   }
 }
