@@ -483,10 +483,11 @@ open orders, which is what it scales with, since a comparison reads state instea
 replaying history.
 
 At twenty thousand open orders a comparison takes 40\,ms, two microseconds per
-order, so the check can run twenty-five times a second on one core. Running the
-candidate beside the legacy roughly doubles the replay cost, from 1.0 to
-2.3\,ms for 1{,}550 commands, which is the price of shadow execution itself
-rather than of checking it.
+order, so the check can run twenty-five times a second on one core. Running the candidate beside the legacy roughly doubles the replay cost for
+1{,}550 commands, which is the price of shadow execution itself rather than of
+checking it. Both figures are a few milliseconds on one core and move by a
+tenth between runs, so the ratio is the durable part and the absolutes are
+not.
 
 The contract costs roughly half what the raw diff costs. That is not a trick:
 the raw diff compares whole records including each implementation's private

@@ -198,6 +198,10 @@ def build_claims() -> list[tuple[str, object, object]]:
         # code.
         c.append(("the contract costs roughly half the raw diff", True,
                   0.35 <= h["contract_vs_naive_at_20k"] <= 0.65))
+        rc = e7["replay_cost"]
+        c.append(("shadow replay roughly doubles the cost", True,
+                  1.5 <= rc["both_ms"] / rc["legacy_only_ms"] <= 2.6))
+        c.append(("commands replayed", 1550, rc["commands"]))
 
     return c
 
