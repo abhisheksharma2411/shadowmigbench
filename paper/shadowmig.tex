@@ -425,8 +425,8 @@ catch eleven, with no false alarms on any of the correct implementations.
 
 The one state equivalence misses is the candidate whose outward calls were
 never stubbed. Its state is perfectly equivalent, since it is the reference implementation,
-and over three seeds it sent 102 real effects per run while comparing clean on
-every state check. A rollout watching only state would cut
+and over three seeds it sent 1{,}020 real effects, 340 per run, while
+comparing clean on every state check. A rollout watching only state would cut
 over satisfied, having double-charged for its whole duration.
 
 The six that effect equivalence misses corrupt the ledger without changing what
@@ -488,7 +488,7 @@ candidate beside the legacy roughly doubles the replay cost, from 1.0 to
 2.3\,ms for 1{,}550 commands, which is the price of shadow execution itself
 rather than of checking it.
 
-The contract costs 0.47 times what the raw diff costs. That is not a trick:
+The contract costs roughly half what the raw diff costs. That is not a trick:
 the raw diff compares whole records including each implementation's private
 bookkeeping, while the contract compares seven declared fields. The more
 precise check is also the cheaper one, and the reason is the same declaration

@@ -28,6 +28,7 @@ def pct(x: float) -> float:
 def build_claims() -> list[tuple[str, object, object]]:
     e1, e2, e3 = load("e1_comparators.json"), load("e2_bound.json"), load("e3_read_order.json")
     e4, e5, e6 = load("e4_effects.json"), load("e5_sql.json"), load("e6_manifest.json")
+    e7 = load("e7_overhead.json")
     e8 = load("e8_tolerance.json")
     e9 = load("e9_worked_instance.json")
     c: list[tuple[str, object, object]] = []
@@ -180,6 +181,23 @@ def build_claims() -> list[tuple[str, object, object]]:
                   h["aggregate_catches_both_directions_above_the_threshold"]))
         c.append(("honest rounding spared at every size", True,
                   h["aggregate_spares_rounding_at_every_size"]))
+
+    if e4:
+        sink = e4["per_candidate"]["emits_in_shadow"]
+        c.append(("effects the unstubbed sink sent, all runs", 1020,
+                  sink["emitted"]))
+        c.append(("runs it sent them over", 3, sink["runs"]))
+        c.append(("effects per run", 340, sink["emitted"] // sink["runs"]))
+        c.append(("its state comparison stayed clean", 0, sink["state"]))
+
+    if e7:
+        h = e7["headline"]
+        # A ratio of two timings on one machine. The paper says "roughly half"
+        # and the check allows the range that phrase covers, because asserting
+        # the third decimal made the suite fail on a re-run that changed no
+        # code.
+        c.append(("the contract costs roughly half the raw diff", True,
+                  0.35 <= h["contract_vs_naive_at_20k"] <= 0.65))
 
     return c
 
