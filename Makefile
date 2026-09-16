@@ -37,6 +37,7 @@ experiments: fast up ## every experiment
 	$(PY) experiments/e5_sql.py
 	$(PY) experiments/e7_overhead.py
 	$(PY) experiments/e8_tolerance.py
+	$(PY) experiments/e9_worked_instance.py
 
 figures: ## regenerate every figure from results/
 	$(PY) figures/make_figures.py

@@ -181,10 +181,19 @@ whether the candidate may emit external effects.
 
 An order is authorised for \$499.00, captured in two parts of \$249.50, and
 partly refunded. Under the reference the captures accumulate to \$499.00 and
-the fee is \$14.47, rounded from 14.471. Under the candidate that overwrites
-rather than accumulates, the second capture replaces the first and the order
-settles at \$249.50 --- half the money, and a status of \texttt{captured}
-rather than \texttt{part\_captured} on the way there.
+the fee is \$14.48. Under the candidate that overwrites rather than
+accumulates, the second capture replaces the first, the order ends at
+\$249.50 --- half the money --- with a fee of \$7.24 and a status still reading
+\texttt{part\_captured} where the reference reads \texttt{captured}.
+
+The fee is worth a sentence, because an earlier version of this paragraph got
+it wrong in the way the paper is about. Charging 290 basis points on the
+\$499.00 total gives \$14.47. The reference charges each capture separately,
+and \$249.50 attracts \$7.2355, which rounds half away from zero to \$7.24,
+twice, for \$14.48. One cent, from applying the rounding rule at a different
+granularity, on the exact class of disagreement the abstraction is meant to
+expose --- and it survived into a draft because the number was typed rather
+than run. The figures here are now emitted by the artifact.
 
 Nothing distinguishes the two until the second capture arrives. A comparison
 taken between the two captures finds them equal. A comparison taken just after

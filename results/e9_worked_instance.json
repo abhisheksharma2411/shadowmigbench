@@ -1,0 +1,136 @@
+{
+  "config": {
+    "authorized": 49900,
+    "captures": 2,
+    "part": 24950,
+    "refund": 5000
+  },
+  "headline": {
+    "authorized_dollars": 499.0,
+    "candidate_captured_dollars": 249.5,
+    "candidate_fee_dollars": 7.24,
+    "candidate_status": "part_captured",
+    "fee_basis_points": 290,
+    "fee_if_charged_on_the_total": 14.47,
+    "fee_on_a_part_dollars": 7.24,
+    "fields_that_differ": [
+      "captured",
+      "fees",
+      "net",
+      "status"
+    ],
+    "part_dollars": 249.5,
+    "reference_captured_dollars": 499.0,
+    "reference_fee_dollars": 14.48,
+    "reference_status": "captured",
+    "unrounded_fee_on_a_part": 7.235499999999999
+  },
+  "overwriting_capture": {
+    "authorized": 49900,
+    "captured": 24950,
+    "charged_back": 0,
+    "fees": 724,
+    "net": 19226,
+    "refunded": 5000,
+    "status": "part_captured"
+  },
+  "overwriting_trace": [
+    {
+      "after": "AUTHORIZE",
+      "authorized": 49900,
+      "captured": 0,
+      "charged_back": 0,
+      "fees": 0,
+      "net": 0,
+      "refunded": 0,
+      "status": "authorized"
+    },
+    {
+      "after": "CAPTURE",
+      "authorized": 49900,
+      "captured": 24950,
+      "charged_back": 0,
+      "fees": 724,
+      "net": 24226,
+      "refunded": 0,
+      "status": "part_captured"
+    },
+    {
+      "after": "CAPTURE",
+      "authorized": 49900,
+      "captured": 24950,
+      "charged_back": 0,
+      "fees": 724,
+      "net": 24226,
+      "refunded": 0,
+      "status": "part_captured"
+    },
+    {
+      "after": "REFUND",
+      "authorized": 49900,
+      "captured": 24950,
+      "charged_back": 0,
+      "fees": 724,
+      "net": 19226,
+      "refunded": 5000,
+      "status": "part_captured"
+    }
+  ],
+  "provenance": {
+    "git": "4ed7b00ab6165f5d770ffad6f08c063a139c8bf4-dirty",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "utc": "2026-09-16T00:17:44Z"
+  },
+  "reference": {
+    "authorized": 49900,
+    "captured": 49900,
+    "charged_back": 0,
+    "fees": 1448,
+    "net": 43452,
+    "refunded": 5000,
+    "status": "captured"
+  },
+  "reference_trace": [
+    {
+      "after": "AUTHORIZE",
+      "authorized": 49900,
+      "captured": 0,
+      "charged_back": 0,
+      "fees": 0,
+      "net": 0,
+      "refunded": 0,
+      "status": "authorized"
+    },
+    {
+      "after": "CAPTURE",
+      "authorized": 49900,
+      "captured": 24950,
+      "charged_back": 0,
+      "fees": 724,
+      "net": 24226,
+      "refunded": 0,
+      "status": "part_captured"
+    },
+    {
+      "after": "CAPTURE",
+      "authorized": 49900,
+      "captured": 49900,
+      "charged_back": 0,
+      "fees": 1448,
+      "net": 48452,
+      "refunded": 0,
+      "status": "captured"
+    },
+    {
+      "after": "REFUND",
+      "authorized": 49900,
+      "captured": 49900,
+      "charged_back": 0,
+      "fees": 1448,
+      "net": 43452,
+      "refunded": 5000,
+      "status": "captured"
+    }
+  ]
+}

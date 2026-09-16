@@ -198,3 +198,50 @@ def test_the_tolerance_probes_stay_out_of_the_main_catalogue():
     assert names.isdisjoint({c.name for c in TOLERANCE_PROBES})
     assert set(TOLERANCE_PROBE_CLASS) == {c.name for c in TOLERANCE_PROBES}
     assert set(DEFECT_CLASS).isdisjoint(TOLERANCE_PROBE_CLASS)
+
+
+def test_the_worked_instance_is_what_the_paper_says_it_is():
+    """The paragraph's fee was typed and was a cent wrong.
+
+    290 basis points on the $499.00 total is $14.47; the reference charges
+    each capture separately and $249.50 attracts $7.2355, which rounds half
+    away from zero to $7.24, twice. The difference is one cent from applying
+    the rounding rule at a different granularity, which is the exact class of
+    drift this paper is about.
+    """
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+    from e9_worked_instance import KEY, run
+
+    from shadowmig.candidates import OverwritingCapture
+    from shadowmig.service import LegacyLedger
+
+    reference, _ = run(LegacyLedger)
+    candidate, _ = run(OverwritingCapture)
+
+    assert reference["captured"] == 49900
+    assert reference["fees"] == 1448
+    assert reference["status"] == "captured"
+    assert candidate["captured"] == 24950
+    assert candidate["fees"] == 724
+    assert candidate["status"] == "part_captured"
+    # Charging on the total would give a different answer, which is the point.
+    assert round(49900 * 290 / 10_000) == 1447
+
+
+def test_nothing_distinguishes_them_until_the_second_capture():
+    """The claim the contract's design rests on."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+    from e9_worked_instance import run
+
+    from shadowmig.candidates import OverwritingCapture
+    from shadowmig.service import LegacyLedger
+
+    _, ref_trace = run(LegacyLedger)
+    _, cand_trace = run(OverwritingCapture)
+    assert ref_trace[0] == cand_trace[0]
+    assert ref_trace[1] == cand_trace[1]
+    assert ref_trace[2] != cand_trace[2]

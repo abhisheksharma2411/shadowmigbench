@@ -1,0 +1,6 @@
+{
+  "91.3": "Agent pass rate on small projects, reported by the cited migration benchmark. Someone else's measurement.",
+  "1980": "Modernization attempts evaluated by Reddy, Lolla and Sanku. Someone else's corpus size.",
+  "39.7": "Share of attempts showing behaviour change on problematic code, from the same cited paper.",
+  "31.7": "Share of drifting cases endorsed by the model that produced them, from the same cited paper."
+}

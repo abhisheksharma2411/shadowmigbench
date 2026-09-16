@@ -29,6 +29,7 @@ def build_claims() -> list[tuple[str, object, object]]:
     e1, e2, e3 = load("e1_comparators.json"), load("e2_bound.json"), load("e3_read_order.json")
     e4, e5, e6 = load("e4_effects.json"), load("e5_sql.json"), load("e6_manifest.json")
     e8 = load("e8_tolerance.json")
+    e9 = load("e9_worked_instance.json")
     c: list[tuple[str, object, object]] = []
 
     if e1:
@@ -141,6 +142,22 @@ def build_claims() -> list[tuple[str, object, object]]:
                   h["aggregate_catches_every_shave"]))
         c.append(("the aggregate bound spares honest rounding", True,
                   h["aggregate_never_fires_on_honest_rounding"]))
+
+    if e9:
+        h = e9["headline"]
+        c.append(("worked instance authorised", 499.0, h["authorized_dollars"]))
+        c.append(("worked instance part capture", 249.5, h["part_dollars"]))
+        c.append(("reference captured", 499.0, h["reference_captured_dollars"]))
+        c.append(("candidate captured", 249.5, h["candidate_captured_dollars"]))
+        c.append(("reference fee", 14.48, h["reference_fee_dollars"]))
+        c.append(("candidate fee", 7.24, h["candidate_fee_dollars"]))
+        c.append(("fee if charged on the total", 14.47,
+                  h["fee_if_charged_on_the_total"]))
+        c.append(("unrounded fee on one part", 7.2355,
+                  round(h["unrounded_fee_on_a_part"], 4)))
+        c.append(("fee basis points", 290, h["fee_basis_points"]))
+        c.append(("reference status", "captured", h["reference_status"]))
+        c.append(("candidate status", "part_captured", h["candidate_status"]))
 
     return c
 
