@@ -12,7 +12,7 @@
 \begin{document}
 
 \title{Behind Is Not Wrong:\\
-Live State and Effect Equivalence for Stateful Migrations}
+Live State and Effect Equivalence for Deterministic Dual-Write Migrations}
 
 \author{\IEEEauthorblockN{Abhishek Sharma}
 \IEEEauthorblockA{Senior Member, IEEE\\
@@ -25,30 +25,34 @@ Teams migrating a stateful service run the old and new implementations side by
 side on live traffic and diff them. The diff is unusable. Most differences are
 the candidate not having processed a command yet, or storing the same fact
 under another name, and the genuine divergence arrives inside that noise. We
-give a correctness contract for this setting and measure what it is worth. On a
-corpus of eleven defective and three correct migrations of a settlement ledger,
-a raw diff reports 7{,}524 orders that were never wrong, against 1{,}142 that
-were; the contract reports the 1{,}142 and nothing else. Run against the
-legacy implementation as its own candidate, where every report is by
-construction false, the raw diff reports 566 orders and the contract none. The
-contract's central test turned out not to be the one we started with: sweeping
-the convergence bound over six orders of magnitude leaves precision and recall
-at 100\% throughout, because what makes the check sound is asking whether the
-candidate has caught up on that key, not how long it has been different. That
-test has a read-ordering hazard, and getting the order backwards produces
-1{,}672 false alarms where the correct order produces none. Three checks are
-needed and none subsumes the others: state equivalence catches 10 of 11
-defects, effect equivalence 4, and asking whether the shadow emitted anything
-at all catches the one that is invisible to both. Eight of the eleven need
-three or more commands on a single key before any difference appears, which is
-why a finite test suite is the wrong instrument. We then write a defect the contract declares itself unable to see, a cent
-removed from every capture, inside a per-record tolerance. It gets through: at
-a tolerance of two minor units the check reports no divergent key while 180 of
-200 orders are wrong.
-The fix is an aggregate bound on the summed \emph{signed} difference, which
-separates a systematic shave from the honest bidirectional rounding a
-tolerance exists for; their total deviations are identical and their signed
-sums are 240 against 36.
+give a correctness contract for this setting: a declared observable, a catch-
+up test that asks whether the candidate has processed what the reference has,
+and a separate check on external effects.
+
+Measured on one synthetic settlement ledger against eleven defective and three
+correct migrations we wrote ourselves, a raw diff reports 7{,}524 orders that
+were never wrong alongside the 1{,}142 that were, and the contract reports the
+1{,}142 and nothing else. Those precision and recall figures are perfect on a
+corpus whose defects and ground truth we also authored, and should be read as
+such. The load-bearing evidence is the identity case, where the candidate is
+the reference implementation and every report is false by construction: the
+raw diff reports 566 orders and the contract none.
+
+Two findings survive that caveat. Sweeping the convergence bound over six
+orders of magnitude changes neither precision nor recall, because what makes
+the check sound is the catch-up test and not the bound; and the catch-up test
+has a read-ordering hazard that produces 1{,}672 false alarms when the two
+reads are taken in the wrong order.
+
+The limitation we would put first is one we exhibit rather than describe. A
+contract may compare a field with a tolerance, which is a per-record allowance
+with no aggregate counterpart, so a candidate short by exactly the tolerance
+on every order passes everywhere: at a tolerance of two minor units the check
+reports no divergent key while 180 of 200 orders are wrong. An aggregate bound
+on the summed \emph{signed} difference closes that case and leaves honest
+bidirectional rounding alone, but it is evaluated on one pair of candidates,
+and the contract is for deterministic dual-write migrations with no
+concurrency between the two sides.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -554,9 +558,34 @@ on no instance of the control.
 So the contract gains a second kind of declaration. A field given a per-record
 tolerance also carries an aggregate bound on the summed signed difference, and
 a field with a tolerance and no aggregate bound is one the contract has
-declared it cannot police in total. That is a small addition and we would
-rather state its shape than its importance: it closes one exhibited hole and
-we make no claim that it closes others.
+declared it cannot police in total.
+
+\begin{table}[t] \caption{The aggregate bound against period size, at a per-
+record tolerance of five minor units and an aggregate bound of one hundred.
+Systematic drift grows with the period and honest rounding does not, which is
+what the bound separates. The 50-order row is where it fails.}
+\label{tab:volume} \centering \footnotesize \begin{tabular}{@{}rrrrc@{}}
+\toprule orders & shave $\sum\Delta$ & overcharge $\sum\Delta$ & rounding
+$\sum\Delta$ & bound fires \\ \midrule 50 & 60 & $-60$ & $-4$ & \\ 100 & 120 &
+$-120$ & 0 & \checkmark \\ 200 & 240 & $-240$ & $-36$ & \checkmark \\ 400 &
+480 & $-480$ & $-42$ & \checkmark \\ \bottomrule \end{tabular} \end{table}
+
+Three things were checked before claiming the addition works, and the third is
+a failure. The bound is symmetric: an equal and opposite candidate that
+\emph{over}charges by a minor unit on every capture produces the same
+magnitude with the opposite sign and is caught the same way, so the check does
+not only protect the party taking the loss. It is stable across period sizes
+for the case it is meant to permit: honest bidirectional rounding stays
+between $-42$ and $0$ at every size while its absolute deviation grows to 480
+(Table~\ref{tab:volume}).
+
+And it is a threshold, so a short enough period escapes it. At 50 orders the
+shave accumulates to 60 minor units against a bound of 100 and nothing fires,
+while the same candidate is caught at 100 orders and above. A fixed aggregate
+bound therefore has a minimum detectable period, which is the ratio of the
+bound to the per-order drift, and a deployment comparing short windows should
+scale the bound with the window rather than setting it once. We report the
+threshold instead of tuning the bound until the table looks clean.
 
 \subsection{The contract as a query}
 
@@ -636,17 +665,25 @@ less than a single exhibited blind spot.
 
 Comparing a migration against production traffic is the right instrument for a
 stateful service and it is currently unusable, because the comparison reports
-everything and means nothing. Distinguishing a candidate that is wrong from one
-that is behind takes a single question --- has it processed what the other side
-has? --- which both sides can already answer, and which turns a raw diff's
-13.2\% precision into 100\%. The question we expected to matter, how long a
-difference had persisted, turned out not to matter at all.
+everything and means nothing. Distinguishing a candidate that is wrong from one that is behind takes a
+single question, has it processed what the other side has, which both sides
+can already answer. On our corpus that turns a raw diff's 13.2\% precision
+into 100\%, on defects we wrote, and eliminates all 566 false alarms in the
+identity case, where no choice of ours can make a false alarm correct. The
+question we expected to matter, how long a difference had persisted, turned
+out not to matter at all.
+
+Two boundaries belong in the same paragraph as that result. The contract is
+for deterministic dual-write migrations: replay is single-threaded, there is
+no concurrency between the two sides, and a defect that is a race would need a
+different harness. And a field given a per-record tolerance and no aggregate
+bound is one the contract cannot police in total, which
+Section~\ref{sec:tolerance} demonstrates rather than asserts.
 
 \section*{Artifact availability}
 
 Code, corpus, dual-store configuration and every results file are at
-\url{https://github.com/abhisheksharma2411/shadowmigbench}, archived at
-DOI~\texttt{ZENODO\_DOI\_PLACEHOLDER}. \texttt{make reproduce} runs the whole
+\url{https://github.com/abhisheksharma2411/shadowmigbench}. An archival DOI is forthcoming. \texttt{make reproduce} runs the whole
 pipeline from a clean checkout. No number in the text is entered by hand;
 \texttt{scripts/verify\_claims.py} checks each against the results files.
 

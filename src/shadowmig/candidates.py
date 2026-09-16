@@ -390,16 +390,38 @@ class RoundsBothWays(LegacyLedger):
             a.fees += step
 
 
-#: The two candidates E8 uses, kept out of ``DEFECTIVE`` on purpose.
+class OverchargesWithinTolerance(ShavesWithinTolerance):
+    """The shave in the other direction.
+
+    A tolerance is symmetric and the aggregate bound has to be too, or it
+    catches issuers who lose money and not issuers who take it. Same magnitude,
+    opposite sign, and the signed sum should have the opposite sign with the
+    same size.
+    """
+
+    name = "overcharges_within_tolerance"
+
+    def apply(self, c: Command) -> None:
+        LegacyLedger.apply(self, c)
+        if c.kind != CAPTURE:
+            return
+        a = self._account(c.key)
+        a.fees += self.shave
+
+#: The three candidates E8 uses, kept out of ``DEFECTIVE`` on purpose.
 #:
 #: They belong to a different question. The eleven in ``DEFECTIVE`` are defects
 #: the contract is meant to catch, and adding a defect it declares itself
 #: unable to catch to that catalogue would lower a recall figure that is about
-#: something else. These two are a matched pair -- one systematic, one honest
-#: -- and are only meaningful together.
-TOLERANCE_PROBES = (ShavesWithinTolerance, RoundsBothWays)
+#: something else. These three are a matched set: two systematic drifts in
+#: opposite directions and one honest bidirectional rounding, and they are only
+#: meaningful together.
+TOLERANCE_PROBES = (ShavesWithinTolerance, OverchargesWithinTolerance,
+                    RoundsBothWays)
 
 TOLERANCE_PROBE_CLASS = {
     "shaves_within_tolerance": "inside_the_declared_tolerance",
+    "overcharges_within_tolerance": "inside_the_declared_tolerance",
     "rounds_both_ways": "inside_the_declared_tolerance",
 }
+

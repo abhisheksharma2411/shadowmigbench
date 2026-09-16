@@ -37,6 +37,10 @@ from shadowmig.workload import build_workload
 
 SEEDS = (1, 2, 3)
 N_ORDERS = 200
+#: The aggregate bound is a fixed number of minor units, so whether it fires
+#: depends on how many orders the period holds. Sweeping the count says where
+#: the bound stops working rather than leaving it to be assumed.
+ORDER_COUNTS = (50, 100, 200, 400)
 BOUND = 400
 TOLERANCES = (0, 1, 2, 5, 10)
 #: The aggregate allowance, in minor units. Set well above the cancelling
@@ -60,6 +64,7 @@ def contract(tolerance: int, *, aggregate: bool) -> MigrationContract:
 def main() -> None:
     ShavesWithinTolerance.shave = 1
     rows = []
+    volume = []
     for seed in SEEDS:
         workload = build_workload(seed=seed, n_orders=N_ORDERS)
         for cls in TOLERANCE_PROBES:
@@ -76,6 +81,24 @@ def main() -> None:
                     "absolute_fees": drift["absolute"]["fees"],
                     "aggregate_breached": drift["breached"],
                 })
+
+    # How the aggregate bound behaves as the period grows. A systematic drift
+    # accumulates with the order count and honest rounding does not, so the
+    # gap between the two should widen; if it did not, the bound would only
+    # work at the one size we happened to test.
+    for n in ORDER_COUNTS:
+        workload = build_workload(seed=SEEDS[0], n_orders=n)
+        ct = contract(5, aggregate=True)
+        for cls in TOLERANCE_PROBES:
+            r = run_shadow(workload, cls, ct)
+            drift = aggregate_drift(r.final_legacy, r.final_candidate, ct)
+            volume.append({
+                "orders": n, "candidate": cls.name,
+                "signed_fees": drift["signed"]["fees"],
+                "absolute_fees": drift["absolute"]["fees"],
+                "keys_reported": len(r.contract.keys_reported),
+                "aggregate_breached": drift["breached"],
+            })
 
     def pick(candidate: str, tol: int) -> list[dict]:
         return [r for r in rows if r["candidate"] == candidate
@@ -103,6 +126,7 @@ def main() -> None:
                    "aggregate_bound": AGGREGATE_BOUND,
                    "shave": ShavesWithinTolerance.shave},
         "rows": rows,
+        "by_order_count": volume,
         "headline": {
             "tolerances_where_the_per_record_check_sees_nothing": per_record_blind,
             "smallest_blinding_tolerance": smallest_blind,
@@ -123,6 +147,30 @@ def main() -> None:
             "note": ("the absolute deviations are comparable and the signed "
                      "drifts are not, which is why the aggregate bound is on "
                      "the signed sum"),
+            "drift_is_signed_by_direction": {
+                r["candidate"]: r["signed_fees"] for r in volume
+                if r["orders"] == max(ORDER_COUNTS)},
+            # Only where the period is large enough for the drift to reach a
+            # fixed bound. The 50-order period is the counterexample and is
+            # the honest limit of this fix.
+            "aggregate_catches_both_directions_above_the_threshold": all(
+                r["aggregate_breached"] for r in volume
+                if r["candidate"].endswith("_within_tolerance")
+                and r["orders"] >= 100),
+            "aggregate_misses_a_short_period": any(
+                not r["aggregate_breached"] for r in volume
+                if r["candidate"].endswith("_within_tolerance")),
+            "shortest_period_that_escapes": max(
+                (r["orders"] for r in volume
+                 if r["candidate"].endswith("_within_tolerance")
+                 and not r["aggregate_breached"]), default=None),
+            "aggregate_spares_rounding_at_every_size": not any(
+                r["aggregate_breached"] for r in volume
+                if r["candidate"] == "rounds_both_ways"),
+            "smallest_period_where_the_bound_fires": min(
+                (r["orders"] for r in volume
+                 if r["candidate"] == "shaves_within_tolerance"
+                 and r["aggregate_breached"]), default=None),
         },
     })
 

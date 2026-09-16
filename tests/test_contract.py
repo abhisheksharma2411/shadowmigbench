@@ -245,3 +245,48 @@ def test_nothing_distinguishes_them_until_the_second_capture():
     assert ref_trace[0] == cand_trace[0]
     assert ref_trace[1] == cand_trace[1]
     assert ref_trace[2] != cand_trace[2]
+
+
+def test_the_aggregate_bound_is_symmetric():
+    """It has to catch the issuer taking money as well as the one losing it."""
+    from shadowmig.candidates import (OverchargesWithinTolerance,
+                                      ShavesWithinTolerance)
+    from shadowmig.shadow import aggregate_drift
+
+    ShavesWithinTolerance.shave = 1
+    ct = MigrationContract(name="t", convergence_bound=400,
+                           tolerances={"fees": 5},
+                           aggregate_bounds={"fees": 100},
+                           candidate_may_emit=True)
+    w = build_workload(seed=1, n_orders=200)
+    drifts = {}
+    for cls in (ShavesWithinTolerance, OverchargesWithinTolerance):
+        r = run_shadow(w, cls, ct)
+        d = aggregate_drift(r.final_legacy, r.final_candidate, ct)
+        assert d["breached"], cls.name
+        drifts[cls.name] = d["signed"]["fees"]
+    a, b = drifts.values()
+    assert a == -b, drifts
+
+
+def test_a_short_enough_period_escapes_a_fixed_aggregate_bound():
+    """The limitation the paper states, as a test.
+
+    The bound is a threshold, so the drift has to accumulate past it. If a
+    future change made this pass at any period length, the paragraph about a
+    minimum detectable period would need removing.
+    """
+    from shadowmig.candidates import ShavesWithinTolerance
+    from shadowmig.shadow import aggregate_drift
+
+    ShavesWithinTolerance.shave = 1
+    ct = MigrationContract(name="t", convergence_bound=400,
+                           tolerances={"fees": 5},
+                           aggregate_bounds={"fees": 100},
+                           candidate_may_emit=True)
+    short = run_shadow(build_workload(seed=1, n_orders=50),
+                       ShavesWithinTolerance, ct)
+    long = run_shadow(build_workload(seed=1, n_orders=200),
+                      ShavesWithinTolerance, ct)
+    assert not aggregate_drift(short.final_legacy, short.final_candidate, ct)["breached"]
+    assert aggregate_drift(long.final_legacy, long.final_candidate, ct)["breached"]

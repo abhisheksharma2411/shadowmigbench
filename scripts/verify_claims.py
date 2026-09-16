@@ -159,6 +159,28 @@ def build_claims() -> list[tuple[str, object, object]]:
         c.append(("reference status", "captured", h["reference_status"]))
         c.append(("candidate status", "part_captured", h["candidate_status"]))
 
+    if e8 and e8.get("by_order_count"):
+        h = e8["headline"]
+        by = {(r["orders"], r["candidate"]): r for r in e8["by_order_count"]}
+        c.append(("shave signed drift at 50 orders", 60,
+                  by[(50, "shaves_within_tolerance")]["signed_fees"]))
+        c.append(("shave signed drift at 400 orders", 480,
+                  by[(400, "shaves_within_tolerance")]["signed_fees"]))
+        c.append(("overcharge is equal and opposite at 400", -480,
+                  by[(400, "overcharges_within_tolerance")]["signed_fees"]))
+        c.append(("rounding signed drift at 400 orders", -42,
+                  by[(400, "rounds_both_ways")]["signed_fees"]))
+        c.append(("rounding absolute deviation at 400 orders", 480,
+                  by[(400, "rounds_both_ways")]["absolute_fees"]))
+        c.append(("the bound fires from this period size", 100,
+                  h["smallest_period_where_the_bound_fires"]))
+        c.append(("the longest period that escapes it", 50,
+                  h["shortest_period_that_escapes"]))
+        c.append(("both directions caught above the threshold", True,
+                  h["aggregate_catches_both_directions_above_the_threshold"]))
+        c.append(("honest rounding spared at every size", True,
+                  h["aggregate_spares_rounding_at_every_size"]))
+
     return c
 
 
