@@ -24,35 +24,29 @@ Live State and Effect Equivalence for Deterministic Dual-Write Migrations}
 Teams migrating a stateful service run the old and new implementations side by
 side on live traffic and diff them. The diff is unusable. Most differences are
 the candidate not having processed a command yet, or storing the same fact
-under another name, and the genuine divergence arrives inside that noise. We
-give a correctness contract for this setting: a declared observable, a catch-
-up test that asks whether the candidate has processed what the reference has,
-and a separate check on external effects.
-
-Measured on one synthetic settlement ledger against eleven defective and three
-correct migrations we wrote ourselves, a raw diff reports 7{,}524 orders that
-were never wrong alongside the 1{,}142 that were, and the contract reports the
-1{,}142 and nothing else. Those precision and recall figures are perfect on a
-corpus whose defects and ground truth we also authored, and should be read as
-such. The load-bearing evidence is the identity case, where the candidate is
-the reference implementation and every report is false by construction: the
-raw diff reports 566 orders and the contract none.
-
-Two findings survive that caveat. Sweeping the convergence bound over six
-orders of magnitude changes neither precision nor recall, because what makes
-the check sound is the catch-up test and not the bound; and the catch-up test
-has a read-ordering hazard that produces 1{,}672 false alarms when the two
-reads are taken in the wrong order.
-
-The limitation we would put first is one we exhibit rather than describe. A
-contract may compare a field with a tolerance, which is a per-record allowance
-with no aggregate counterpart, so a candidate short by exactly the tolerance
-on every order passes everywhere: at a tolerance of two minor units the check
-reports no divergent key while 180 of 200 orders are wrong. An aggregate bound
-on the summed \emph{signed} difference closes that case and leaves honest
-bidirectional rounding alone, but it is evaluated on one pair of candidates,
-and the contract is for deterministic dual-write migrations with no
-concurrency between the two sides.
+under another name; the genuine divergence arrives inside that noise. We give
+a correctness contract for this setting: a declared observable, a catch-up
+test asking whether the candidate has processed what the reference has, and a
+separate check on external effects. Measured on one synthetic settlement
+ledger against eleven defective and three correct migrations we wrote, a raw
+diff reports 7{,}524 orders that were never wrong alongside the 1{,}142 that
+were, and the contract reports the 1{,}142 and nothing else. Those figures are
+perfect on a corpus whose defects and ground truth we also authored, and
+should be read as such. The load-bearing evidence is the identity case, where
+the candidate is the reference implementation and every report is false by
+construction: the raw diff reports 566 orders and the contract none. Two
+findings survive that caveat: sweeping the convergence bound over six orders
+of magnitude changes neither precision nor recall, because what makes the
+check sound is the catch-up test rather than the bound; and that test has a
+read-ordering hazard producing 1{,}672 false alarms when the reads are taken
+in the wrong order. The limitation we put first is one we exhibit rather than
+describe. A contract may compare a field with a tolerance, a per-record
+allowance with no aggregate counterpart, so a candidate short by exactly the
+tolerance on every order passes everywhere: at a tolerance of two minor units
+the check reports no divergent key while 180 of 200 orders are wrong. An
+aggregate bound on the summed \emph{signed} difference closes that case, but
+it is evaluated on one pair of candidates, and the contract assumes
+deterministic dual-write migrations.
 \end{abstract}
 
 \begin{IEEEkeywords}
