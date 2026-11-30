@@ -91,8 +91,9 @@ exhibit both cases.
 - The emission check reports one defect, which we wrote.
 - v1.0.0 reported the contract's cost against the raw diff without the
   snapshot copies the contract compares. E7 now reports the ratio with and
-  without them (Table V; `results/e7_overhead.json`); on the development
-  machine counting the copies took it from below 1 to above 1.
+  without them (Table V; `results/e7_overhead.json`). Timings depend on the
+  machine and its load; `verify_claims.py` checks only their ordering and
+  growth, and fails on a run whose per-order cost is not roughly flat.
 - Separate state-then-progress reads hide real divergences too: 34 false
   equivalent verdicts on defective candidates at a 50-tick gap (atomic: 0).
 - A fixed aggregate bound misses a 100-order period (the shave equals the
