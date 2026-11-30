@@ -1,36 +1,36 @@
 {
   "comparison_cost": [
     {
-      "abstraction_ms": 0.2677500001482258,
-      "contract_ms": 0.3399580000404967,
+      "abstraction_ms": 0.2814580002450384,
+      "contract_ms": 0.360584000191011,
       "divergent_keys": 95,
-      "naive_ms": 0.7410410003103607,
+      "naive_ms": 0.7322910005314043,
       "orders": 200,
-      "snapshot_ms": 0.15304199996535317
+      "snapshot_ms": 0.1565830007166369
     },
     {
-      "abstraction_ms": 1.385750000281405,
-      "contract_ms": 1.8002920000981248,
+      "abstraction_ms": 1.4607499997509876,
+      "contract_ms": 1.83937500059983,
       "divergent_keys": 490,
-      "naive_ms": 3.7719169999945734,
+      "naive_ms": 3.904625000359374,
       "orders": 1000,
-      "snapshot_ms": 0.9326250001322478
+      "snapshot_ms": 0.9580830001141294
     },
     {
-      "abstraction_ms": 7.715665999967314,
-      "contract_ms": 12.243749999925058,
+      "abstraction_ms": 7.99779099997977,
+      "contract_ms": 12.803915999938908,
       "divergent_keys": 2450,
-      "naive_ms": 20.38404199993238,
+      "naive_ms": 20.656708999922557,
       "orders": 5000,
-      "snapshot_ms": 6.450124999901163
+      "snapshot_ms": 5.718584000533156
     },
     {
-      "abstraction_ms": 33.883624999816675,
-      "contract_ms": 71.77233299989894,
+      "abstraction_ms": 32.76037500017992,
+      "contract_ms": 60.790250000536616,
       "divergent_keys": 9800,
-      "naive_ms": 89.39987500025381,
+      "naive_ms": 88.39604200056783,
       "orders": 20000,
-      "snapshot_ms": 33.68095799987714
+      "snapshot_ms": 28.411291999873356
     }
   ],
   "config": {
@@ -44,24 +44,24 @@
     ]
   },
   "headline": {
-    "contract_ms_at_20k_orders": 71.77233299989894,
-    "contract_vs_naive_at_20k": 0.8028236392913879,
-    "contract_with_snapshots_vs_naive_at_20k": 1.179568662702008
+    "contract_ms_at_20k_orders": 60.790250000536616,
+    "contract_vs_naive_at_20k": 0.6877033023734944,
+    "contract_with_snapshots_vs_naive_at_20k": 1.0091123989447057
   },
   "provenance": {
-    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "git": "e9e934a970156dd2e34347a60afbf54a1ce17261",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-11-30T20:45:31Z"
+    "utc": "2026-11-30T22:03:59Z"
   },
   "replay_cost": {
-    "both_ms": 3.608874999827094,
+    "both_ms": 3.4817079995264066,
     "commands": 1550,
-    "legacy_only_ms": 1.6751250000197615
+    "legacy_only_ms": 1.7007919996103738
   },
   "sql_cost": {
-    "abstraction_sql_ms": 10.3914999999688,
-    "contract_sql_ms": 14.627500000187865,
+    "abstraction_sql_ms": 8.451957999568549,
+    "contract_sql_ms": 11.438749999797437,
     "orders": 5000
   }
 }
