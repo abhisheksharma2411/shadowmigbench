@@ -1,75 +1,66 @@
-"""Write the minted Zenodo DOI into the paper and CITATION.cff.
+"""Write a minted archival DOI into the paper, README, CITATION.cff and arXiv metadata.
 
-The placeholder appears LaTeX-escaped in the paper (``ZENODO\\_DOI\\_PLACEHOLDER``)
-and unescaped in the CFF.  An earlier version of this script in a sibling
-project matched only the unescaped spelling, reported success on the CFF and
-silently changed nothing in the paper, so both spellings are handled here and
-the script fails loudly if a target it expected to change did not.
+Run only after the release has been published and the DOI exists. Each target
+has one exact anchor; if any anchor is missing (for example because the script
+already ran) nothing is written and the script fails, rather than updating some
+files and reporting success.
 
-Usage:  python scripts/insert_doi.py 10.5281/zenodo.XXXXXXX
+The DOI goes in the paper's artifact statement and in the arXiv COMMENTS field.
+It never goes in arXiv's External DOI field, which is for the paper itself.
+
+Usage:  python scripts/insert_doi.py 10.5281/zenodo.NNNNNNN
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAPER = ROOT / "paper" / "shadowmig.tex"
-CFF = ROOT / "CITATION.cff"
-README = ROOT / "README.md"
+VERSION = "1.0.1"
+REPO = "https://github.com/abhisheksharma2411/shadowmigbench"
 
-#: The paper ships saying the DOI is coming rather than showing a placeholder,
-#: because a literal ``ZENODO_DOI_PLACEHOLDER`` in a posted preprint is worse
-#: than an honest sentence. This is the sentence to replace when the DOI exists.
-FORTHCOMING = "An archival DOI is forthcoming."
 
-PLAIN = "ZENODO_DOI_PLACEHOLDER"
-ESCAPED = r"ZENODO\_DOI\_PLACEHOLDER"
+def edits(doi: str) -> dict[Path, tuple[str, str]]:
+    tex_doi = doi.replace("_", r"\_")
+    return {
+        ROOT / "paper" / "shadowmig.tex": (
+            f"\\url{{{REPO}}}, release v{VERSION}.",
+            f"\\url{{{REPO}}}, release v{VERSION}, archived at DOI \\texttt{{{tex_doi}}}.",
+        ),
+        ROOT / "README.md": (
+            "No archival DOI has been minted for this release.",
+            f"DOI [{doi}](https://doi.org/{doi}).",
+        ),
+        ROOT / "CITATION.cff": (
+            "license: MIT\n",
+            f'doi: "{doi}"\nlicense: MIT\n',
+        ),
+        ROOT / "paper" / "arxiv_metadata.txt": (
+            f"(release v{VERSION}).",
+            f"(release v{VERSION}); software archived at https://doi.org/{doi}.",
+        ),
+    }
 
 
 def main(doi: str) -> int:
-    if not doi.startswith("10."):
-        print(f"refusing to insert {doi!r}: does not look like a DOI")
+    if not re.fullmatch(r"10\.\d{4,9}/\S+", doi):
+        print(f"refusing {doi!r}: not a DOI")
         return 2
-
-    changed, missed = [], []
-
-    text = PAPER.read_text()
-    if FORTHCOMING in text:
-        escaped = doi.replace("_", r"\_")
-        PAPER.write_text(text.replace(
-            FORTHCOMING, f"It is archived at DOI \\texttt{{{escaped}}}."))
-        changed.append(PAPER.name)
-    elif ESCAPED in text or PLAIN in text:
-        PAPER.write_text(text.replace(ESCAPED, doi.replace("_", r"\_")).replace(PLAIN, doi))
-        changed.append(PAPER.name)
-    else:
-        missed.append(PAPER.name)
-
-    cff = CFF.read_text()
-    if "doi:" not in cff.split("references:")[0]:
-        lines = cff.splitlines()
-        for i, line in enumerate(lines):
-            if line.startswith("license:"):
-                lines.insert(i, f"doi: {doi}")
-                break
-        CFF.write_text("\n".join(lines) + "\n")
-        changed.append(CFF.name)
-    else:
-        missed.append(f"{CFF.name} (already has a top-level doi)")
-
-    readme = README.read_text()
-    if "ZENODO" in readme:
-        README.write_text(readme.replace(PLAIN, doi))
-        changed.append(README.name)
-
-    print("updated:", ", ".join(changed) or "nothing")
-    if missed:
-        print("not updated:", ", ".join(missed))
-    if PAPER.name in [m.split()[0] for m in missed]:
-        print("ERROR: the paper still has no DOI. Check the placeholder spelling.")
+    plan = edits(doi)
+    missing = [p.relative_to(ROOT) for p, (old, _) in plan.items()
+               if p.read_text().count(old) != 1]
+    if "doi:" in (ROOT / "CITATION.cff").read_text().split("references:")[0]:
+        missing.append("CITATION.cff (already has a doi)")
+    if missing:
+        print("nothing written; anchor missing or not unique in: "
+              + ", ".join(str(m) for m in missing))
         return 1
+    for path, (old, new) in plan.items():
+        path.write_text(path.read_text().replace(old, new))
+        print(f"updated {path.relative_to(ROOT)}")
+    print("now rebuild: make arxiv check-paper")
     return 0
 
 

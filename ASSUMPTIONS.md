@@ -1,64 +1,92 @@
 # Assumptions
 
-## Modelling
+## What the verdict needs
 
-**Both sides consume the same ordered log.** The catch-up test needs each side
-to record how far it has got, which every dual-write deployment already has.
-Without it the contract degrades to the convergence bound, which E2 shows is
-not enough on its own.
+These are the assumptions of the correctness argument in
+`src/shadowmig/shadow.py` (and Section II-D of the paper). A divergent verdict
+is sound only when all of them hold.
 
-**One candidate, one observable, one migration at a time.** Several candidates
-or a staged migration generalise on paper and are untested.
+**(A1) Identical ordered input, applied without gaps.** Both sides consume one
+log, `seq` is a position in it, and each side applies, for every key, an
+unbroken prefix of that key's commands, each once. Positions, not timestamps,
+decide what has been applied. Each command carries `prev`, the position of the
+previous command on its key, and `Replica.apply` refuses a command that would
+leave a gap or that it has already applied. Application-level dual writes with
+no shared positioned log, and at-least-once delivery without deduplication, do
+not meet this assumption.
 
-**The observable is declared, not inferred.** Deciding which fields the two
-implementations must agree on is the migration's contract and a human
-judgement. A tool that inferred it would be guessing at the specification.
+**(A2) Deterministic replay.** A side's state is a function of its initial
+state and the commands it has applied. No background jobs, wall-clock reads or
+external reads change it. A service that violates this needs a different
+harness.
 
-**Lag is a constant.** Real shadow lag is a distribution with a tail. A
-constant is enough to separate "behind" from "wrong", which is what the
-contract turns on, and is not enough to study lag-tail behaviour.
+**(A3) Key locality.** Outside the fields declared free to differ, the
+observable row of a key depends only on that key's initial state and the
+commands on it. True of this ledger (each order's account is touched only by
+its own commands); E1 records, for every observation of every run, that the
+verdict equals the oracle at aligned observations. A service
+whose rows depend on other keys would need positions over a larger unit.
 
-**Replay is deterministic and single-threaded.** A defect that is a race
-between the two sides would need a different harness.
+**(A4) Atomic position-state association.** In each snapshot, a key's position
+is the position of the last command reflected in its row. In process, the
+`Replica` updates and copies both under one lock. In SQL, each row stores its
+own position beside the state, so a writer can update both in one transaction,
+and one statement reads one snapshot; this holds because both schemas are in
+one PostgreSQL instance. The experiments load the tables from consistent
+snapshots, so the transactional write path itself is not exercised, and the
+query compares the seven declared fields exactly, without tolerances.
+Independent stores do not give it for free: they would need coordinated
+checkpoints, versioned state readable at a position, or another common-prefix
+mechanism. E3 shows what happens without it.
 
-## Corpus
+**(A5) Declared abstraction.** The observable and the declared nondeterministic
+fields and tolerances are what equivalence means. The oracle uses the same
+declarations, so the evaluation measures the verdict rule, not the declaration.
 
-**We wrote the defects and the checker.** The precision numbers are therefore
-evidence for the comparison between comparators on identical runs, not for
-detection power against defects somebody else would write. The identity case —
-the reference implementation as its own candidate — is the part no design
-choice of ours can flatter.
+## Corpus and workload
 
-**The defect classes come from published work**, not from our imagination:
-numeric semantics, missing guards, accumulation, state transitions, sign,
-idempotency, initial state, and an unstubbed sink. The first is the class
-"Articulate but Wrong" reports as hardest.
+**We wrote the reference, the defects, the oracle and the checker.** Precision
+figures are evidence for the comparison between comparators on identical runs
+and for the identity case, not for detection of defects written by others.
 
-**Amounts are drawn so half land near a rounding boundary.** A workload of
-round numbers never separates truncation from rounding — the same reason that
-defect survives a real test suite.
+**Eleven defective and three benign candidates.** Ten of the defective
+candidates change one ledger rule; `emits_in_shadow` is state-equivalent and defective
+only as a shadow deployment. The tolerance probes (E8) and the oracle probe
+`deferred_partial_fee` are outside the corpus and its counts.
 
-**Ground truth honours the contract's declarations.** An early version did not,
-and a candidate that stamps its own identifiers had every key counted as
-genuinely divergent, which hid its false alarms inside a ground truth that was
-wrong.
+**Per-order gap scales of 1, 2, 4 and 8.** Without them every within-order gap
+is shorter than the lag and no intermediate prefix is ever aligned at a
+comparison.
+
+**Half the amounts sit near a fee-rounding boundary**, so truncation and
+rounding are distinguishable.
+
+**Lag is a constant** (120 ticks; 600 for `slow_but_correct`). Enough to
+separate behind from wrong; not a study of lag tails.
+
+## Evaluation
+
+**Unit**: one business key at one comparison instant. **Truth**: whether the
+reference and the candidate, replayed from scratch over the log prefix the
+legacy had consumed at that instant, disagree on the key. An abstention on a
+truly divergent observation counts as a false negative.
+
+**E8 uses the final books**, compared exactly with no tolerance, because its
+question is what a per-record tolerance hides in the totals.
 
 ## Infrastructure
 
-**PostgreSQL 16.4, two schemas in one instance.** Deliberately unlike each
-other, because a migration that did not change the schema would not need a
-shadow rollout.
+**PostgreSQL 16.4 in Docker: two schemas in one instance**, deliberately unlike
+each other. The SQL experiments load tables from in-process snapshots; the query
+is checked against the Python rules, not against concurrent writers.
 
-**Timings are from one machine.** The claim verifier asserts the ordering and
-the shape rather than the milliseconds, so a reproduction on other hardware
-does not fail on a number that was never transferable.
+**Timings are from one machine.** The claim checker asserts ordering and growth,
+not milliseconds.
 
 ## Deliberate omissions
 
-**No LLM.** The harness does not care where a migration came from. Running
-model-generated candidates needs an API key we did not have, and the paper
-does not claim to have measured model drift rates.
+**No model-generated migrations.** The candidates are hand-written. Running
+model-generated migrations through the harness is future work; nothing here
+measures how often models produce these defects.
 
-**No cost model.** The observable is a count of divergent orders, not a dollar
-figure. What a divergence costs depends on remediation practices we have no
-data on.
+**No cost model.** Divergences are counted, not priced.

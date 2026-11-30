@@ -1,52 +1,1057 @@
 {
   "config": {
     "cadence": 200,
-    "candidates": "correct implementations only, so every report is a false alarm",
     "convergence_bound": 400,
+    "deltas": [
+      50,
+      150
+    ],
     "lag": 120,
     "n_orders": 150,
+    "protocols": [
+      "progress_then_state",
+      "state_then_progress",
+      "progress_then_state_candidate_only",
+      "atomic_legacy_first",
+      "atomic_candidate_first"
+    ],
     "seeds": [
       1,
       2,
       3
-    ]
+    ],
+    "slow_lag": 600,
+    "unit": "DIVERGENT verdict on one key at one comparison"
   },
   "headline": {
-    "false_alarms_correct_order": 0,
-    "false_alarms_stale_reads": 1672
-  },
-  "per_candidate": {
-    "generates_own_ids": {
-      "correct_order": 0,
-      "stale_reads": 418
-    },
-    "legacy": {
-      "correct_order": 0,
-      "stale_reads": 418
-    },
-    "representational_rewrite": {
-      "correct_order": 0,
-      "stale_reads": 418
-    },
-    "slow_but_correct": {
-      "correct_order": 0,
-      "stale_reads": 418
-    }
+    "atomic_false_anywhere": 0,
+    "atomic_false_equivalent_anywhere": 0,
+    "atomic_true_divergent_defective": 23760,
+    "delta": 50,
+    "false_atomic_candidate_first": 0,
+    "false_atomic_legacy_first": 0,
+    "false_candidate_only": 0,
+    "false_equivalent_progress_then_state": 0,
+    "false_equivalent_state_then_progress": 34,
+    "false_progress_then_state": 723,
+    "false_state_then_progress": 593
   },
   "provenance": {
-    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
-    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T02:02:47Z"
+    "utc": "2026-11-30T20:45:15Z"
   },
-  "totals": {
-    "correct_order": {
-      "false_alarms": 0,
-      "missed": 0
+  "rows": [
+    {
+      "delta": 50,
+      "false_divergent_correct": 723,
+      "false_divergent_defective": 2148,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 687,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 194,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2246
+        },
+        "emits_in_shadow": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 195,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4655
+        },
+        "generates_own_ids": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 129,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 195,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2289
+        },
+        "truncated_fee": {
+          "false": 178,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5386
+        },
+        "unclamped_refund": {
+          "false": 198,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "progress_then_state",
+      "true_divergent_defective": 23512
     },
-    "stale_reads": {
-      "false_alarms": 1672,
-      "missed": 0
+    {
+      "delta": 50,
+      "false_divergent_correct": 593,
+      "false_divergent_defective": 1716,
+      "false_equivalent_defective": 34,
+      "false_keys_correct": 557,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 171,
+          "false_equivalent": 12,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 146,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2274
+        },
+        "emits_in_shadow": {
+          "false": 171,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 171,
+          "false_equivalent": 12,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 133,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4690
+        },
+        "generates_own_ids": {
+          "false": 171,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 171,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 171,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 168,
+          "false_equivalent": 10,
+          "runs": 3,
+          "true": 1202
+        },
+        "overwriting_capture": {
+          "false": 160,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1225
+        },
+        "representational_rewrite": {
+          "false": 171,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 80,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 152,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2305
+        },
+        "truncated_fee": {
+          "false": 117,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5435
+        },
+        "unclamped_refund": {
+          "false": 156,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2332
+        }
+      },
+      "protocol": "state_then_progress",
+      "true_divergent_defective": 23669
+    },
+    {
+      "delta": 50,
+      "false_divergent_correct": 0,
+      "false_divergent_defective": 0,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 0,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2246
+        },
+        "emits_in_shadow": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4655
+        },
+        "generates_own_ids": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2289
+        },
+        "truncated_fee": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5386
+        },
+        "unclamped_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "progress_then_state_candidate_only",
+      "true_divergent_defective": 23512
+    },
+    {
+      "delta": 50,
+      "false_divergent_correct": 0,
+      "false_divergent_defective": 0,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 0,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1140
+        },
+        "chargeback_sign": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2286
+        },
+        "emits_in_shadow": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1230
+        },
+        "fee_on_gross": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4693
+        },
+        "generates_own_ids": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1212
+        },
+        "overwriting_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1225
+        },
+        "representational_rewrite": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2308
+        },
+        "truncated_fee": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5474
+        },
+        "unclamped_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2332
+        }
+      },
+      "protocol": "atomic_legacy_first",
+      "true_divergent_defective": 23760
+    },
+    {
+      "delta": 50,
+      "false_divergent_correct": 0,
+      "false_divergent_defective": 0,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 0,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2237
+        },
+        "emits_in_shadow": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4652
+        },
+        "generates_own_ids": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2286
+        },
+        "truncated_fee": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5357
+        },
+        "unclamped_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "atomic_candidate_first",
+      "true_divergent_defective": 23468
+    },
+    {
+      "delta": 150,
+      "false_divergent_correct": 1702,
+      "false_divergent_defective": 4971,
+      "false_equivalent_defective": 1,
+      "false_keys_correct": 1447,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 452,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 446,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2246
+        },
+        "emits_in_shadow": {
+          "false": 451,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 456,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 457,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4655
+        },
+        "generates_own_ids": {
+          "false": 451,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 451,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 451,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 452,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 458,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 451,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 349,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 449,
+          "false_equivalent": 1,
+          "runs": 3,
+          "true": 2288
+        },
+        "truncated_fee": {
+          "false": 440,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5386
+        },
+        "unclamped_refund": {
+          "false": 459,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "progress_then_state",
+      "true_divergent_defective": 23511
+    },
+    {
+      "delta": 150,
+      "false_divergent_correct": 1418,
+      "false_divergent_defective": 3726,
+      "false_equivalent_defective": 121,
+      "false_keys_correct": 1193,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 375,
+          "false_equivalent": 24,
+          "runs": 3,
+          "true": 1135
+        },
+        "chargeback_sign": {
+          "false": 331,
+          "false_equivalent": 8,
+          "runs": 3,
+          "true": 2297
+        },
+        "emits_in_shadow": {
+          "false": 382,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 381,
+          "false_equivalent": 36,
+          "runs": 3,
+          "true": 1219
+        },
+        "fee_on_gross": {
+          "false": 258,
+          "false_equivalent": 13,
+          "runs": 3,
+          "true": 4772
+        },
+        "generates_own_ids": {
+          "false": 382,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 382,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 382,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 364,
+          "false_equivalent": 15,
+          "runs": 3,
+          "true": 1217
+        },
+        "overwriting_capture": {
+          "false": 354,
+          "false_equivalent": 7,
+          "runs": 3,
+          "true": 1242
+        },
+        "representational_rewrite": {
+          "false": 382,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 272,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 323,
+          "false_equivalent": 5,
+          "runs": 3,
+          "true": 2341
+        },
+        "truncated_fee": {
+          "false": 246,
+          "false_equivalent": 5,
+          "runs": 3,
+          "true": 5534
+        },
+        "unclamped_refund": {
+          "false": 330,
+          "false_equivalent": 8,
+          "runs": 3,
+          "true": 2369
+        }
+      },
+      "protocol": "state_then_progress",
+      "true_divergent_defective": 23986
+    },
+    {
+      "delta": 150,
+      "false_divergent_correct": 354,
+      "false_divergent_defective": 1281,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 351,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 119,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2246
+        },
+        "emits_in_shadow": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 123,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 117,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4655
+        },
+        "generates_own_ids": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 119,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 111,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 117,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2289
+        },
+        "truncated_fee": {
+          "false": 103,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5386
+        },
+        "unclamped_refund": {
+          "false": 118,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "progress_then_state_candidate_only",
+      "true_divergent_defective": 23512
+    },
+    {
+      "delta": 150,
+      "false_divergent_correct": 0,
+      "false_divergent_defective": 0,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 0,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1154
+        },
+        "chargeback_sign": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2331
+        },
+        "emits_in_shadow": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1250
+        },
+        "fee_on_gross": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4767
+        },
+        "generates_own_ids": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1226
+        },
+        "overwriting_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1239
+        },
+        "representational_rewrite": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2346
+        },
+        "truncated_fee": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5581
+        },
+        "unclamped_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2362
+        }
+      },
+      "protocol": "atomic_legacy_first",
+      "true_divergent_defective": 24116
+    },
+    {
+      "delta": 150,
+      "false_divergent_correct": 0,
+      "false_divergent_defective": 0,
+      "false_equivalent_defective": 0,
+      "false_keys_correct": 0,
+      "per_candidate": {
+        "capture_after_chargeback": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1128
+        },
+        "chargeback_sign": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2222
+        },
+        "emits_in_shadow": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "expires_after_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1218
+        },
+        "fee_on_gross": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 4647
+        },
+        "generates_own_ids": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "legacy": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "missing_initial_state": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1860
+        },
+        "not_idempotent": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1199
+        },
+        "overwriting_capture": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 1214
+        },
+        "representational_rewrite": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "slow_but_correct": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 0
+        },
+        "status_on_partial_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2281
+        },
+        "truncated_fee": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 5333
+        },
+        "unclamped_refund": {
+          "false": 0,
+          "false_equivalent": 0,
+          "runs": 3,
+          "true": 2317
+        }
+      },
+      "protocol": "atomic_candidate_first",
+      "true_divergent_defective": 23419
     }
-  }
+  ]
 }

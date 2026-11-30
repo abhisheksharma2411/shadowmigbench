@@ -1,117 +1,148 @@
-"""E1 -- three comparators on the same shadow runs.
+"""E1 -- three comparators on the same shadow runs, against a prefix oracle.
 
-What a shadow rollout does today is diff the two systems' state and read the
-differences. This asks what that costs, by running the same workloads through
-three comparators that differ in exactly two features.
+``naive``        raw concrete state, no abstraction, no progress rule
+``abstraction``  the declared observable, still no progress rule
+``contract``     the declared observable, decided only at aligned positions
 
-``naive``        raw state, no abstraction, no convergence rule
-``abstraction``  the declared observable, still no convergence rule
-``contract``     both
+Evaluation unit: one observation per (comparison instant, business key).
+Ground truth for an observation is whether the reference and the candidate,
+replayed from scratch over the log prefix the legacy had consumed at that
+instant, disagree on that key under the contract's declarations
+(:func:`shadowmig.runner.prefix_oracle`). It does not use the checker.
 
-Precision and recall are computed against ground truth taken after the whole
-stream has been applied to both implementations: the set of business keys on
-which they genuinely end up different. A comparator reporting a key that later
-agrees has raised a false alarm, however reasonable it looked at the time.
-
-The decomposition is the point. If the abstraction alone fixed the problem, the
-convergence rule would be unnecessary complexity; if the convergence rule alone
-fixed it, declaring an abstraction would be. Measuring them separately says
-which.
+The corpus is the reference run against itself plus fourteen candidates:
+eleven defective, three benign. The reconvergence probe is reported
+separately, under this oracle and under the final-state oracle v1.0.0 used.
 """
 
 from __future__ import annotations
 
-from _common import write
+from _common import ledger_contract, ratio, write
 
-from shadowmig.candidates import ALL, BENIGN_CLASS, DEFECT_CLASS
-from shadowmig.model import MigrationContract
-from shadowmig.runner import run_shadow
+from shadowmig.candidates import ALL, BENIGN_CLASS, DEFECT_CLASS, ORACLE_PROBES
+from shadowmig.runner import run_shadow, score
 from shadowmig.service import LegacyLedger
 from shadowmig.workload import build_workload
 
 SEEDS = (1, 2, 3)
 N_ORDERS = 200
 BOUND = 400
+COMPARATORS = ("naive", "abstraction", "contract")
+COUNTS = ("reported", "tp", "fp", "fn", "keys_reported", "keys_with_false_report",
+          "truth_keys", "truth_keys_detected", "fp_aligned")
+CONTRACT_EXTRA = ("observations", "aligned", "aligned_truth", "aligned_detected",
+                  "abstained", "abstained_on_truth", "lagging_observations",
+                  "candidate_ahead")
 
 
-def contract() -> MigrationContract:
-    return MigrationContract(
-        name="ledger-v2",
-        convergence_bound=BOUND,
-        nondeterministic_fields=frozenset({"internal_id"}),
-        candidate_may_emit=True,      # E4 studies the shadow-emits case
-    )
+def _finish(m: dict) -> dict:
+    m["precision"] = ratio(m["tp"], m["tp"] + m["fp"])
+    m["recall"] = ratio(m["tp"], m["tp"] + m["fn"])
+    m["key_precision"] = ratio(m["keys_reported"] - m["keys_with_false_report"],
+                               m["keys_reported"])
+    m["key_recall"] = ratio(m["truth_keys_detected"], m["truth_keys"])
+    return m
 
 
-def prf(reported: set[str], truth: set[str]) -> dict:
-    tp = len(reported & truth)
-    fp = len(reported - truth)
-    fn = len(truth - reported)
-    return {
-        "reported": len(reported), "truth": len(truth),
-        "tp": tp, "fp": fp, "fn": fn,
-        "precision": tp / (tp + fp) if (tp + fp) else 1.0,
-        "recall": tp / (tp + fn) if (tp + fn) else 1.0,
-    }
+def _empty() -> dict:
+    out = {c: {k: 0 for k in COUNTS} for c in COMPARATORS}
+    out["contract"].update({k: 0 for k in CONTRACT_EXTRA})
+    return out
+
+
+def _add(acc: dict, s: dict) -> None:
+    for c in COMPARATORS:
+        for k in acc[c]:
+            acc[c][k] += s[c][k]
 
 
 def main() -> None:
-    ct = contract()
+    ct = ledger_contract(BOUND)
     per_candidate: dict[str, dict] = {}
-    totals = {c: {"tp": 0, "fp": 0, "fn": 0, "reported": 0, "truth": 0}
-              for c in ("naive", "abstraction", "contract")}
+    totals = _empty()
+    probe: dict[str, dict] = {}
 
     for seed in SEEDS:
         w = build_workload(n_orders=N_ORDERS, seed=seed)
-        for cls in (LegacyLedger,) + ALL:
+        for cls in (LegacyLedger,) + ALL + ORACLE_PROBES:
             r = run_shadow(w, cls, ct)
-            truth = r.truly_divergent
-            reports = {
-                "naive": {d.key for d in r.naive.divergences},
-                "abstraction": r.abstraction.keys_reported,
-                "contract": r.contract.keys_reported,
-            }
+            s = score(r)
+            reported_keys = r.contract.keys_reported
+            final = r.final_state_divergent
+            if cls in ORACLE_PROBES:
+                p = probe.setdefault(cls.name, {
+                    "runs": 0, "prefix_oracle": _empty(),
+                    "final_state_oracle": {"truth_keys": 0, "keys_reported": 0,
+                                           "reported_keys_not_in_truth": 0}})
+                p["runs"] += 1
+                _add(p["prefix_oracle"], s)
+                f = p["final_state_oracle"]
+                f["truth_keys"] += len(final)
+                f["keys_reported"] += len(reported_keys)
+                f["reported_keys_not_in_truth"] += len(reported_keys - final)
+                continue
             slot = per_candidate.setdefault(cls.name, {
-                "defect_class": DEFECT_CLASS.get(cls.name) or BENIGN_CLASS.get(cls.name) or "reference",
+                "class": (DEFECT_CLASS.get(cls.name) or BENIGN_CLASS.get(cls.name)
+                          or "reference"),
                 "is_defective": cls.name in DEFECT_CLASS,
-                "runs": 0, "truth": 0, "lagging_keys": 0,
-                "comparators": {c: {"tp": 0, "fp": 0, "fn": 0, "reported": 0} for c in reports},
+                "runs": 0, "metrics": _empty(),
+                "final_state_truth_keys": 0,
+                "contract_keys_not_in_final_state_truth": 0,
             })
             slot["runs"] += 1
-            slot["truth"] += len(truth)
-            slot["lagging_keys"] += len(r.contract.keys_lagging)
-            for name, keys in reports.items():
-                m = prf(keys, truth)
-                for k in ("tp", "fp", "fn", "reported"):
-                    slot["comparators"][name][k] += m[k]
-                    totals[name][k] += m[k]
-                totals[name]["truth"] += m["truth"]
+            _add(slot["metrics"], s)
+            _add(totals, s)
+            slot["final_state_truth_keys"] += len(final)
+            slot["contract_keys_not_in_final_state_truth"] += len(reported_keys - final)
 
-    for name, t in totals.items():
-        t["precision"] = t["tp"] / (t["tp"] + t["fp"]) if (t["tp"] + t["fp"]) else 1.0
-        t["recall"] = t["tp"] / (t["tp"] + t["fn"]) if (t["tp"] + t["fn"]) else 1.0
-        t["false_alarm_ratio"] = t["fp"] / t["truth"] if t["truth"] else float(t["fp"])
+    for c in COMPARATORS:
+        _finish(totals[c])
+        for slot in per_candidate.values():
+            _finish(slot["metrics"][c])
+        for p in probe.values():
+            _finish(p["prefix_oracle"][c])
+    t = totals["contract"]
+    t["aligned_recall"] = ratio(t["aligned_detected"], t["aligned_truth"])
+    for p in probe.values():
+        pc = p["prefix_oracle"]["contract"]
+        pc["aligned_recall"] = ratio(pc["aligned_detected"], pc["aligned_truth"])
 
-    # The sharpest case: the candidate is the legacy implementation itself, so
-    # every key any comparator reports is a false alarm.
-    identity = per_candidate["legacy"]["comparators"]
-
-    for slot in per_candidate.values():
-        for name, m in slot["comparators"].items():
-            m["precision"] = m["tp"] / (m["tp"] + m["fp"]) if (m["tp"] + m["fp"]) else 1.0
-            m["recall"] = m["tp"] / (m["tp"] + m["fn"]) if (m["tp"] + m["fn"]) else 1.0
-
+    identity = per_candidate["legacy"]["metrics"]
+    w0 = build_workload(n_orders=N_ORDERS, seed=SEEDS[0])
     write("e1_comparators.json", {
-        "config": {"seeds": SEEDS, "n_orders": N_ORDERS, "convergence_bound": BOUND,
-                   "contract": ct.as_dict()},
-        "workload": build_workload(n_orders=N_ORDERS, seed=SEEDS[0]).stats(),
+        "config": {"seeds": list(SEEDS), "n_orders": N_ORDERS,
+                   "convergence_bound": BOUND, "contract": ct.as_dict(),
+                   "corpus": {"reference": 1, "defective": len(DEFECT_CLASS),
+                              "benign": len(BENIGN_CLASS)},
+                   "unit": "observation = (comparison instant, business key)",
+                   "oracle": "prefix replay of reference and candidate over the "
+                             "log prefix the legacy had consumed"},
+        "workload": w0.stats(),
+        "workloads": {str(s): build_workload(n_orders=N_ORDERS, seed=s).stats()
+                      for s in SEEDS},
         "totals": totals,
         "per_candidate": dict(sorted(per_candidate.items())),
         "identity_check": {
-            "note": "candidate is the legacy implementation; every report is a false alarm",
+            "note": "candidate is the reference; every report is a false alarm",
             "naive_false_alarms": identity["naive"]["fp"],
             "abstraction_false_alarms": identity["abstraction"]["fp"],
             "contract_false_alarms": identity["contract"]["fp"],
+            "naive_keys": identity["naive"]["keys_reported"],
+            "abstraction_keys": identity["abstraction"]["keys_reported"],
+            "contract_keys": identity["contract"]["keys_reported"],
+        },
+        "oracle_probe": probe,
+        "oracle_comparison": {
+            "truth_keys_prefix": sum(v["metrics"]["contract"]["truth_keys"]
+                                     for v in per_candidate.values()),
+            "truth_keys_final_state": sum(v["final_state_truth_keys"]
+                                          for v in per_candidate.values()),
+            "candidates_with_transient_truth_keys": sorted(
+                k for k, v in per_candidate.items()
+                if v["metrics"]["contract"]["truth_keys"] > v["final_state_truth_keys"]),
+            "contract_keys_a_final_state_oracle_would_call_false": sum(
+                v["contract_keys_not_in_final_state_truth"]
+                for v in per_candidate.values()),
         },
     })
 

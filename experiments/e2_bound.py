@@ -1,28 +1,24 @@
-"""E2 -- what the convergence bound actually controls.
+"""E2 -- what the convergence bound controls, and how lag age is measured.
 
-The contract began with the bound as its central quantity: a difference
-becomes a divergence once it has outlived the bound. This sweeps the bound
-across six orders of magnitude to see how precision and recall move with it.
+Under the contract a difference becomes DIVERGENT only when both sides are at
+the same position on that key, so the bound cannot change which observations
+are DIVERGENT; it only splits the abstaining observations between
+UNDETERMINED and LAGGING. This sweep checks that the DIVERGENT observations
+are identical at every bound, and measures the lagging channel.
 
-They do not. That is the result, and it forced the contract to be restated.
-What keeps the check sound is the catch-up test -- whether the candidate has
-applied everything the legacy has for that key -- and the bound only decides
-how a not-yet-converged difference is labelled. A bound of zero is as sound as
-a bound of a hundred seconds; what a small bound produces is noise in the
-lagging channel, and what a large one produces is silence about a shadow that
-is falling behind.
-
-Worth knowing because a tuning parameter that does not affect correctness can
-be set from operational preference rather than argued about.
+It also compares two lag clocks on the same runs. The contract's clock
+measures from the oldest command the candidate has not applied. The clock
+v1.0.0 used measured from the newest, which restarts whenever the key
+receives another command.
 """
 
 from __future__ import annotations
 
-from _common import write
+from _common import ledger_contract, ratio, write
 
 from shadowmig.candidates import ALL
-from shadowmig.model import MigrationContract
-from shadowmig.runner import run_shadow
+from shadowmig.model import Verdict
+from shadowmig.runner import run_shadow, score
 from shadowmig.service import LegacyLedger
 from shadowmig.workload import build_workload
 
@@ -33,41 +29,58 @@ BOUNDS = (0, 50, 100, 200, 400, 800, 1600, 5000, 20000, 100000)
 
 def main() -> None:
     rows = []
+    divergent_sets = []
     for bound in BOUNDS:
-        ct = MigrationContract("ledger-v2", convergence_bound=bound,
-                               nondeterministic_fields=frozenset({"internal_id"}),
-                               candidate_may_emit=True)
-        tp = fp = fn = lag_keys = undet = 0
+        ct = ledger_contract(bound)
+        tp = fp = fn = 0
+        lag_obs = lag_obs_newest = 0
+        lag_keys: set = set()
+        lag_keys_newest: set = set()
+        divergent: set = set()
         for seed in SEEDS:
             w = build_workload(n_orders=N_ORDERS, seed=seed)
             for cls in (LegacyLedger,) + ALL:
                 r = run_shadow(w, cls, ct)
-                truth, rep = r.truly_divergent, r.contract.keys_reported
-                tp += len(rep & truth)
-                fp += len(rep - truth)
-                fn += len(truth - rep)
-                lag_keys += len(r.contract.keys_lagging)
-                undet += r.contract.n_undetermined
+                s = score(r)["contract"]
+                tp, fp, fn = tp + s["tp"], fp + s["fp"], fn + s["fn"]
+                for o in r.observations:
+                    if o.verdict is Verdict.DIVERGENT:
+                        divergent.add((seed, cls.name, o.at, o.key))
+                for d in r.contract.divergences:
+                    tag = (seed, cls.name, d.key)
+                    if d.verdict is Verdict.LAGGING:
+                        lag_obs += 1
+                        lag_keys.add(tag)
+                    if d.detail.get("since_newest", -1) > bound:
+                        lag_obs_newest += 1
+                        lag_keys_newest.add(tag)
+        divergent_sets.append(divergent)
         rows.append({
-            "bound": bound,
-            "precision": tp / (tp + fp) if (tp + fp) else 1.0,
-            "recall": tp / (tp + fn) if (tp + fn) else 1.0,
+            "bound": bound, "precision": ratio(tp, tp + fp), "recall": ratio(tp, tp + fn),
             "false_positives": fp, "false_negatives": fn,
-            "lagging_keys": lag_keys, "undetermined_events": undet,
+            "divergent_observations": len(divergent),
+            "lagging_observations": lag_obs, "lagging_keys": len(lag_keys),
+            "lagging_observations_newest_clock": lag_obs_newest,
+            "lagging_keys_newest_clock": len(lag_keys_newest),
         })
 
-    precisions = {r["precision"] for r in rows}
-    recalls = {r["recall"] for r in rows}
     write("e2_bound.json", {
-        "config": {"seeds": SEEDS, "n_orders": N_ORDERS, "bounds": BOUNDS},
+        "config": {"seeds": list(SEEDS), "n_orders": N_ORDERS, "bounds": list(BOUNDS)},
         "sweep": rows,
         "headline": {
-            "distinct_precisions": sorted(precisions),
-            "distinct_recalls": sorted(recalls),
-            "correctness_invariant_to_bound": len(precisions) == 1 and len(recalls) == 1,
+            "divergent_observations_identical_at_every_bound":
+                all(d == divergent_sets[0] for d in divergent_sets),
+            "distinct_precisions": sorted({r["precision"] for r in rows}),
+            "distinct_recalls": sorted({r["recall"] for r in rows}),
             "false_positives_at_any_bound": max(r["false_positives"] for r in rows),
             "lagging_keys_at_zero": rows[0]["lagging_keys"],
             "lagging_keys_at_max": rows[-1]["lagging_keys"],
+            "newest_clock_never_reports_more": all(
+                r["lagging_observations_newest_clock"] <= r["lagging_observations"]
+                for r in rows),
+            "bounds_where_newest_clock_reports_fewer": [
+                r["bound"] for r in rows
+                if r["lagging_observations_newest_clock"] < r["lagging_observations"]],
         },
     })
 

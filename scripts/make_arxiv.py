@@ -8,6 +8,7 @@ that every file the tex asks for is present.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -19,6 +20,40 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
 OUT = PAPER / "arxiv"
+
+
+#: Log lines that fail the standalone build. arXiv compiles the archive with
+#: nothing else on the path; a warning there is a warning in the submission.
+FAIL_PATTERNS = (
+    (r"Overfull \\hbox", "overfull hbox"),
+    (r"Overfull \\vbox", "overfull vbox"),
+    (r"Citation .* undefined", "undefined citation"),
+    (r"Reference .* undefined", "undefined reference"),
+    (r"There were undefined references", "undefined references"),
+    (r"File .* not found", "missing file"),
+    (r"LaTeX Error", "LaTeX error"),
+    (r"^! ", "TeX error"),
+    (r"Package balance Warning", "balance warning"),
+    (r"Rerun to get", "rerun needed"),
+    (r"(?:LaTeX|Package \w+|Class \w+) Warning", "LaTeX warning"),
+)
+#: This paper's own limit, tighter than arXiv's 1,920 characters.
+ABSTRACT_LIMIT = 1800
+
+#: Reported, not failed: badness of a stretched page or line is cosmetic.
+REPORT_PATTERNS = ((r"Underfull \\hbox", "underfull hbox"),
+                   (r"Underfull \\vbox", "underfull vbox"))
+
+
+def count(log: str) -> dict[str, int]:
+    out = {}
+    for pattern, label in FAIL_PATTERNS + REPORT_PATTERNS:
+        out[label] = len(re.findall(pattern, log, re.M))
+    return out
+
+
+def failing(counts: dict[str, int]) -> list[str]:
+    return [f"{counts[label]} {label}" for _, label in FAIL_PATTERNS if counts[label]]
 
 
 def main() -> int:
@@ -42,65 +77,83 @@ def main() -> int:
             shutil.copy2(src, OUT / name)
         else:
             missing.append(name)
-
-
     if missing:
         print(f"MISSING from the package: {missing}")
         return 1
+
     tarball = PAPER / "shadowmig-arxiv.tar.gz"
     with tarfile.open(tarball, "w:gz") as tar:
         for f in sorted(OUT.iterdir()):
-            tar.add(f, arcname=f.name)
+            info = tar.gettarinfo(f, arcname=f.name)
+            # Normalise ownership so the archive does not carry local
+            # account names.
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            with open(f, "rb") as fh:
+                tar.addfile(info, fh)
 
-    ok, detail = _verify(OUT, "shadowmig")
+    report = _verify(tarball, "shadowmig")
     abstract = _abstract("shadowmig")
     (PAPER / "arxiv_abstract.txt").write_text(abstract + "\n")
+    report["abstract_chars"] = len(abstract)
+    report["abstract_ascii"] = abstract.isascii()
+    (PAPER / "arxiv_build_report.json").write_text(json.dumps(report, indent=2) + "\n")
 
-    print(f"arxiv package: {len(wanted)} referenced files + shadowmig.tex")
-    for f in sorted(OUT.iterdir()):
-        print(f"  {f.name}")
+    print(f"arxiv package: {len(report['members'])} members")
+    for m in report["members"]:
+        print(f"  {m}")
     print(f"  tarball     {tarball.relative_to(ROOT)} ({tarball.stat().st_size/1024:.0f} KB)")
-    print(f"  standalone  {"OK" if ok else "FAILED"}, {detail}")
-    print(f"  abstract    {len(abstract)} chars (arXiv limit 1920)")
-    if len(abstract) > 1920:
-        print("  WARNING: abstract exceeds the arXiv limit")
-        return 1
-    return 0 if ok else 1
+    print(f"  standalone  {report['pages']} pages; "
+          + ", ".join(f"{v} {k}" for k, v in report["log_counts"].items()))
+    print(f"  abstract    {len(abstract)} chars (limit {ABSTRACT_LIMIT}), "
+          f"{'ASCII' if abstract.isascii() else 'NOT ASCII'}")
+    problems = list(report["failures"])
+    allowed = {"shadowmig.tex"} | set(wanted)
+    extra = sorted(set(report["members"]) - allowed)
+    if extra:
+        problems.append(f"archive holds files the paper does not use: {extra}")
+    if len(abstract) > ABSTRACT_LIMIT:
+        problems.append(f"abstract exceeds {ABSTRACT_LIMIT} characters")
+    if not abstract.isascii():
+        problems.append("abstract is not ASCII: " + "".join(
+            sorted({c for c in abstract if not c.isascii()})))
+    for p in problems:
+        print(f"  FAIL {p}")
+    return 1 if problems else 0
 
 
-def _verify(out: Path, main: str) -> tuple[bool, str]:
-    """Compile in a scratch copy holding only the submission files.
+def _verify(tarball: Path, main: str) -> dict:
+    """Extract the archive into an empty directory and compile only that.
 
-    arXiv unpacks the tarball into one directory and builds there. The only
-    way to know the package works is to build it the way arXiv will, with
-    nothing else on the path.
+    arXiv unpacks the tarball into one directory and builds there. Building
+    from the extracted archive, not from paper/arxiv, is what tests the archive
+    itself: a file that is in the directory but not in the tarball fails here.
     """
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp) / "sub"
-        shutil.copytree(out, scratch)
-        log = ""
+        scratch.mkdir()
+        with tarfile.open(tarball) as tar:
+            members = sorted(m.name for m in tar.getmembers())
+            tar.extractall(scratch, filter="data")
         for _ in range(3):
-            log = subprocess.run(
-                ["pdflatex", "-interaction=nonstopmode", f"{main}.tex"],
-                cwd=scratch, capture_output=True, text=True,
-            ).stdout
+            subprocess.run(["pdflatex", "-interaction=nonstopmode", f"{main}.tex"],
+                           cwd=scratch, capture_output=True, text=True)
+        log = (scratch / f"{main}.log").read_text(errors="replace") \
+            if (scratch / f"{main}.log").exists() else ""
+        (PAPER / "arxiv-build.log").write_text(log)
         pdf = scratch / f"{main}.pdf"
-        if not pdf.exists():
-            return False, log[-2000:]
-        problems = []
-        for pattern, label in (
-            (r"Citation .* undefined", "undefined citation"),
-            (r"Reference .* undefined", "undefined reference"),
-            (r"File .* not found", "missing file"),
-            (r"LaTeX Error", "LaTeX error"),
-        ):
-            hits = re.findall(pattern, log)
-            if hits:
-                problems.append(f"{len(hits)} {label}(s)")
-        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True)
-        page = next((l for l in info.stdout.splitlines() if l.startswith("Pages")), "")
-        shutil.copy2(pdf, PAPER / f"{main}-arxiv-verified.pdf")
-        return (not problems), page + ("; " + ", ".join(problems) if problems else "; clean")
+        counts = count(log)
+        fails = failing(counts)
+        pages = 0
+        if pdf.exists():
+            info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True)
+            pages = int(next((l.split()[-1] for l in info.stdout.splitlines()
+                              if l.startswith("Pages")), "0"))
+            shutil.copy2(pdf, PAPER / f"{main}-arxiv-verified.pdf")
+        else:
+            fails.append("no PDF produced")
+        return {"members": members, "pages": pages, "log_counts": counts,
+                "failures": fails}
 
 
 def _abstract(main: str) -> str:
@@ -111,18 +164,19 @@ def _abstract(main: str) -> str:
     """
     tex = (PAPER / f"{main}.tex").read_text()
     numbers = PAPER / "numbers.tex"
-    macros = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}",
+    macros = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{((?:[^{}]|\{[^{}]*\})*)\}",
                              numbers.read_text())) if numbers.exists() else {}
     match = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
     body = match.group(1) if match else ""
-    for name, value in macros.items():
+    # Longest first, so \IdNaive cannot eat the front of \IdNaiveKeys.
+    for name, value in sorted(macros.items(), key=lambda kv: -len(kv[0])):
         body = body.replace(f"\\{name}{{}}", value).replace(f"\\{name}", value)
     for cmd in ("textbf", "emph", "texttt", "textit"):
         body = re.sub(r"\\" + cmd + r"\{([^}]*)\}", r"\1", body)
     body = body.replace("\\%", "%").replace("\\$", "$").replace("\\&", "&")
     body = body.replace("\\ ", " ").replace("~", " ")
     body = body.replace("---", "--").replace("``", '"').replace("\'\'", '"')
-    body = body.replace("{,}", ",")
+    body = body.replace("{,}", ",").replace("\\_", "_")
     body = re.sub(r"\s+", " ", body).strip()
     return body
 

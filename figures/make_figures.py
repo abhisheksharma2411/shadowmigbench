@@ -36,7 +36,7 @@ def fig_comparators() -> None:
     if not d:
         return
     order = ["naive", "abstraction", "contract"]
-    labels = ["raw diff\n(what teams do)", "+ declared\nabstraction", "+ catch-up test\n(contract)"]
+    labels = ["raw diff", "+ declared\nabstraction", "+ aligned\npositions"]
     t = d["totals"]
     prec = [100 * t[k]["precision"] for k in order]
     fp = [t[k]["fp"] for k in order]
@@ -49,15 +49,16 @@ def fig_comparators() -> None:
     ax1.set_xticklabels(labels, fontsize=7.5)
     ax1.set_ylabel("precision (%)")
     ax1.set_ylim(0, 112)
-    ax1.set_title("Precision against ground truth", fontsize=9)
+    ax1.set_title("Precision against the prefix oracle", fontsize=9)
 
     ax2.bar(range(3), fp, color=[WARM, SAND, INK], width=0.6)
     for i, v in enumerate(fp):
         ax2.text(i, v + max(fp) * 0.02, str(v), ha="center", fontsize=8)
     ax2.set_xticks(range(3))
     ax2.set_xticklabels(labels, fontsize=7.5)
-    ax2.set_ylabel("false alarms")
-    ax2.set_title("Orders reported that were never wrong", fontsize=9)
+    ax2.set_ylabel("false positives")
+    fig.subplots_adjust(wspace=0.38)
+    ax2.set_title("Reports the oracle does not support", fontsize=9)
     fig.savefig(HERE / "fig1_comparators.pdf")
     plt.close(fig)
     print("  fig1_comparators.pdf")
@@ -69,25 +70,15 @@ def fig_bound() -> None:
         return
     sweep = d["sweep"]
     xs = [max(1, r["bound"]) for r in sweep]
-    fig, ax = plt.subplots(figsize=(3.7, 2.8))
-    ax.plot(xs, [100 * r["precision"] for r in sweep], color=INK, marker="o",
-            ms=3.4, lw=1.8, label="precision")
-    ax.plot(xs, [100 * r["recall"] for r in sweep], color=LEAF, marker="^",
-            ms=3.2, lw=1.4, ls="--", label="recall")
+    fig, ax = plt.subplots(figsize=(3.5, 2.5))
+    ax.plot(xs, [r["lagging_observations"] for r in sweep], color=INK, marker="o",
+            ms=3.4, lw=1.8, label="age from oldest unapplied command")
+    ax.plot(xs, [r["lagging_observations_newest_clock"] for r in sweep], color=WARM,
+            marker="^", ms=3.2, lw=1.4, ls="--", label="age from newest (v1.0.0)")
     ax.set_xscale("log")
-    ax.set_ylim(-4, 108)
     ax.set_xlabel("convergence bound (ticks, log scale)")
-    ax.set_ylabel("%")
-    ax.set_title("The bound does not decide correctness", fontsize=9)
-    ax2 = ax.twinx()
-    ax2.plot(xs, [r["lagging_keys"] for r in sweep], color=SAND, marker="s",
-             ms=3.0, lw=1.3, label="keys reported lagging")
-    ax2.set_ylabel("keys reported lagging", color=SAND)
-    ax2.tick_params(axis="y", labelcolor=SAND)
-    ax2.grid(False)
-    h1, l1 = ax.get_legend_handles_labels()
-    h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, frameon=False, fontsize=7, loc="center left")
+    ax.set_ylabel("LAGGING observations")
+    ax.legend(frameon=False, fontsize=7, loc="upper right")
     fig.savefig(HERE / "fig2_bound.pdf")
     plt.close(fig)
     print("  fig2_bound.pdf")
@@ -99,10 +90,10 @@ def fig_coverage() -> None:
         return
     cov = d["coverage"]
     defects = sorted(k for k, v in d["per_candidate"].items() if v["is_defective"])
-    checks = ["state", "effect", "emitted"]
+    checks = ["state", "effect", "emission"]
     names = ["state", "effect", "emission"]
 
-    fig, ax = plt.subplots(figsize=(4.3, 3.0))
+    fig, ax = plt.subplots(figsize=(3.4, 2.9))
     for ci, check in enumerate(checks):
         caught = set(cov[check]["caught"])
         for di, defect in enumerate(defects):
@@ -116,7 +107,7 @@ def fig_coverage() -> None:
     ax.invert_yaxis()
     ax.set_xlim(-0.6, len(checks) - 0.4)
     ax.grid(False)
-    ax.set_title("No single check covers the defects", fontsize=9)
+    ax.set_title("Defects caught by each check", fontsize=9)
     fig.savefig(HERE / "fig3_coverage.pdf")
     plt.close(fig)
     print("  fig3_coverage.pdf")
@@ -129,7 +120,7 @@ def fig_manifest() -> None:
     items = [(k, v) for k, v in d["per_defect"].items()
              if v["min_commands_on_key_before_visible"] > 0]
     items.sort(key=lambda kv: kv[1]["min_commands_on_key_before_visible"])
-    fig, ax = plt.subplots(figsize=(4.3, 2.9))
+    fig, ax = plt.subplots(figsize=(3.5, 2.8))
     ys = range(len(items))
     ax.barh(list(ys), [v["min_commands_on_key_before_visible"] for _, v in items],
             color=INK, height=0.6)
@@ -140,9 +131,9 @@ def fig_manifest() -> None:
     ax.set_yticks(list(ys))
     ax.set_yticklabels([k.replace("_", " ") for k, _ in items], fontsize=7)
     ax.invert_yaxis()
-    ax.set_xlabel("commands on one key before any difference appears")
+    ax.set_xlabel("commands on the key")
     ax.set_xlim(0, max(v["min_commands_on_key_before_visible"] for _, v in items) + 2.2)
-    ax.set_title("These defects need a history", fontsize=9)
+    ax.set_title("Commands on one key before a difference", fontsize=9)
     fig.savefig(HERE / "fig4_manifest.pdf")
     plt.close(fig)
     print("  fig4_manifest.pdf")

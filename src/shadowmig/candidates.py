@@ -2,11 +2,12 @@
 
 Two groups, and keeping them apart is the point of the benchmark.
 
-**Defective** candidates break the specification in a way that shows up, given
-the right sequence of commands, as a difference in the observable state or in
-the effects emitted. Ten of them, each a single rule changed, drawn from the
-places reimplementations actually drift: rounding, clamping, accumulation,
-status transitions, sign, idempotency and initial state.
+**Defective** candidates are wrong for a shadow deployment. Ten change one
+ledger rule, so that given the right sequence of commands they differ in the
+observable state or in the simulated emissions: rounding, clamping,
+accumulation, status transitions, sign, idempotency and initial state. The
+eleventh, ``EmitsInShadow``, is state-equivalent to the reference and
+defective only as a shadow deployment, because its sink is not stubbed.
 
 **Benign** candidates are correct and still produce differences a naive
 comparison reports. One stores money as a string and names its fields
@@ -16,11 +17,18 @@ checker that cannot dismiss them produces a stream nobody reads.
 
 The defects are not subtle in the code; they are subtle in the traffic. Most of
 them need a particular sequence -- a partial capture then another, a refund
-after a chargeback, an expiry after a capture -- before any difference appears
-at all, which is exactly what makes a finite test suite an unreliable way to
-find them.
+after a chargeback, an expiry after a capture -- before any difference appears,
+so an ordinary fixed example-based suite may miss them unless those histories
+are represented in it.
+
 A candidate is assumed to run with its outward calls stubbed, which is what a
 shadow deployment does; ``shadow_safe = False`` marks the one that does not.
+All outward calls go to an in-process recording sink; nothing is connected to
+a payment provider.
+
+Two further groups sit outside the corpus and its counts:
+``TOLERANCE_PROBES`` (E8) and ``ORACLE_PROBES``, a candidate whose divergence
+is transient and which a final-state comparison cannot see.
 """
 
 from __future__ import annotations
@@ -70,7 +78,7 @@ class TruncatedFee(LegacyLedger):
         a.captured += taken
         a.fees += int(taken * 290 / 10_000)          # truncation, not rounding
         a.status = "captured" if a.captured >= a.authorized else "part_captured"
-        self._emit(c.at, "settle", c.key, taken)
+        self._emit(c, "settle", taken)
 
 
 class UnclampedRefund(LegacyLedger):
@@ -96,7 +104,7 @@ class UnclampedRefund(LegacyLedger):
             return
         a.refunded += given                          # no clamp
         a.status = "refunded" if a.refunded >= a.captured else a.status
-        self._emit(c.at, "refund", c.key, given)
+        self._emit(c, "refund", given)
 
 
 class OverwritingCapture(LegacyLedger):
@@ -124,7 +132,7 @@ class OverwritingCapture(LegacyLedger):
         a.captured = taken                           # assignment, not +=
         a.fees = fee_on(taken)
         a.status = "captured" if a.captured >= a.authorized else "part_captured"
-        self._emit(c.at, "settle", c.key, taken)
+        self._emit(c, "settle", taken)
 
 
 class ExpiresAfterCapture(LegacyLedger):
@@ -162,14 +170,14 @@ class ChargebackSign(LegacyLedger):
             return
         a.charged_back -= taken                      # sign error
         a.status = "charged_back"
-        self._emit(c.at, "reverse", c.key, taken)
+        self._emit(c, "reverse", taken)
 
 
 class NotIdempotent(LegacyLedger):
     """A repeated command is applied again.
 
-    The failure mode P6 is about, seen from the migration side: the candidate
-    both diverges in state and emits a second effect.
+    The candidate diverges in state and intends a second emission for the
+    same operation reference.
     """
 
     name = "not_idempotent"
@@ -235,14 +243,14 @@ class FeeOnGross(LegacyLedger):
 
 
 class EmitsInShadow(LegacyLedger):
-    """Correct in every respect, and wired to the real sink.
+    """State-equivalent to the reference, with its sink not stubbed.
 
     A shadow candidate is supposed to have its outward calls stubbed. This one
-    does not -- the dependency was injected from the same configuration the
-    legacy uses, which is how it happens -- so it charges every customer a
-    second time for the length of the rollout while its state stays perfectly
-    equivalent. No amount of state comparison finds it; the only thing that
-    does is asking whether the shadow emitted at all.
+    takes its sink from the same configuration as the legacy, so every
+    emission it intends is recorded as a sink call. Connected to a real
+    provider it would have produced duplicate provider calls for the length
+    of the rollout while its state stayed equivalent. State comparison cannot
+    find it; the emission check does.
     """
 
     name = "emits_in_shadow"
@@ -288,11 +296,20 @@ class GeneratesOwnIds(LegacyLedger):
 
     name = "generates_own_ids"
 
+    @staticmethod
+    def _id(order: str) -> str:
+        digest = hashlib.blake2b(order.encode(), digest_size=4).hexdigest()
+        return f"cand-{digest}"
+
     def observable(self) -> Observable:
         obs = super().observable()
-        for i, (order, values) in enumerate(sorted(obs.values.items())):
-            values["internal_id"] = f"cand-{i:06d}-{abs(hash(order)) % 9973:04d}"
+        for order, values in obs.values.items():
+            values["internal_id"] = self._id(order)
         return obs
+
+    def concrete(self) -> dict[str, Any]:
+        out = super().concrete()
+        return {o: {**v, "internal_id": self._id(o)} for o, v in out.items()}
 
 
 class SlowButCorrect(LegacyLedger):
@@ -332,7 +349,7 @@ BENIGN_CLASS = {
 
 
 class ShavesWithinTolerance(LegacyLedger):
-    """Short by a fixed amount on every capture, and small enough to be allowed.
+    """Short by a fixed amount on every applied capture, and small enough to be allowed.
 
     A migration contract lets a field be compared with a tolerance. The
     declaration is sensible on its face -- two implementations may round a fee
@@ -352,16 +369,17 @@ class ShavesWithinTolerance(LegacyLedger):
     shave = 1
 
     def apply(self, c: Command) -> None:
+        before = self._account(c.key).captured
         super().apply(c)
-        if c.kind != CAPTURE:
-            return
         a = self._account(c.key)
+        if c.kind != CAPTURE or a.captured == before:
+            return                      # only captures that took effect
         if a.fees >= self.shave:
             a.fees -= self.shave
 
 
 class RoundsBothWays(LegacyLedger):
-    """Off by a cent in either direction, which is what a tolerance is for.
+    """Off by a cent either way per applied capture: what a tolerance is for.
 
     The control for :class:`ShavesWithinTolerance`. Two implementations that
     compute a fee in a different but equivalent order disagree by a cent on
@@ -380,10 +398,11 @@ class RoundsBothWays(LegacyLedger):
     name = "rounds_both_ways"
 
     def apply(self, c: Command) -> None:
+        before = self._account(c.key).captured
         super().apply(c)
-        if c.kind != CAPTURE:
-            return
         a = self._account(c.key)
+        if c.kind != CAPTURE or a.captured == before:
+            return                      # only captures that took effect
         digest = hashlib.blake2b(c.key.encode(), digest_size=8).digest()
         step = 1 if digest[0] % 2 == 0 else -1
         if a.fees + step >= 0:
@@ -402,10 +421,11 @@ class OverchargesWithinTolerance(ShavesWithinTolerance):
     name = "overcharges_within_tolerance"
 
     def apply(self, c: Command) -> None:
+        before = self._account(c.key).captured
         LegacyLedger.apply(self, c)
-        if c.kind != CAPTURE:
-            return
         a = self._account(c.key)
+        if c.kind != CAPTURE or a.captured == before:
+            return                      # only captures that took effect
         a.fees += self.shave
 
 #: The three candidates E8 uses, kept out of ``DEFECTIVE`` on purpose.
@@ -424,4 +444,41 @@ TOLERANCE_PROBE_CLASS = {
     "overcharges_within_tolerance": "inside_the_declared_tolerance",
     "rounds_both_ways": "inside_the_declared_tolerance",
 }
+
+
+# --- oracle probe -----------------------------------------------------------
+
+
+class DeferredPartialFee(LegacyLedger):
+    """Books the fee on a partial capture only when the next command arrives.
+
+    After a partial capture the reference holds the fee and this candidate
+    does not, so the two disagree on ``fees`` and ``net`` at that prefix. The
+    deferred fee is booked, exactly, when the next command on the order is
+    applied, after which they agree again. In this workload every partial
+    capture is followed by another command, so after the whole log the two
+    agree on every key. A comparison of final states finds nothing; a
+    comparison at an aligned prefix inside the window finds the difference,
+    and is right to.
+    """
+
+    name = "deferred_partial_fee"
+
+    def __init__(self, *, shadow: bool = False) -> None:
+        super().__init__(shadow=shadow)
+        self._deferred: dict[str, int] = {}
+
+    def apply(self, c: Command) -> None:
+        a = self._account(c.key)
+        a.fees += self._deferred.pop(c.key, 0)
+        before = a.fees
+        super().apply(c)
+        if c.kind == CAPTURE and a.status == "part_captured" and a.fees > before:
+            self._deferred[c.key] = a.fees - before
+            a.fees = before
+
+
+#: Outside the corpus: exercises the ground truth rather than the contract.
+ORACLE_PROBES = (DeferredPartialFee,)
+ORACLE_PROBE_CLASS = {"deferred_partial_fee": "transient_divergence"}
 

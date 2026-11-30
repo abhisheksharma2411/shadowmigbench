@@ -1,47 +1,47 @@
 {
   "by_order_count": [
     {
-      "absolute_fees": 60,
+      "absolute_fees": 50,
       "aggregate_breached": false,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "orders": 50,
-      "signed_fees": 60
+      "signed_fees": 50
     },
     {
-      "absolute_fees": 60,
+      "absolute_fees": 50,
       "aggregate_breached": false,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "orders": 50,
-      "signed_fees": -60
+      "signed_fees": -50
     },
     {
-      "absolute_fees": 60,
+      "absolute_fees": 50,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "orders": 50,
-      "signed_fees": -4
+      "signed_fees": -2
     },
     {
-      "absolute_fees": 120,
-      "aggregate_breached": true,
+      "absolute_fees": 100,
+      "aggregate_breached": false,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "orders": 100,
-      "signed_fees": 120
+      "signed_fees": 100
     },
     {
-      "absolute_fees": 120,
-      "aggregate_breached": true,
+      "absolute_fees": 100,
+      "aggregate_breached": false,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "orders": 100,
-      "signed_fees": -120
+      "signed_fees": -100
     },
     {
-      "absolute_fees": 120,
+      "absolute_fees": 100,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
@@ -49,57 +49,63 @@
       "signed_fees": 0
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "orders": 200,
-      "signed_fees": 240
+      "signed_fees": 200
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "orders": 200,
-      "signed_fees": -240
+      "signed_fees": -200
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "orders": 200,
+      "signed_fees": -32
+    },
+    {
+      "absolute_fees": 400,
+      "aggregate_breached": true,
+      "candidate": "shaves_within_tolerance",
+      "keys_reported": 0,
+      "orders": 400,
+      "signed_fees": 400
+    },
+    {
+      "absolute_fees": 400,
+      "aggregate_breached": true,
+      "candidate": "overcharges_within_tolerance",
+      "keys_reported": 0,
+      "orders": 400,
+      "signed_fees": -400
+    },
+    {
+      "absolute_fees": 400,
+      "aggregate_breached": false,
+      "candidate": "rounds_both_ways",
+      "keys_reported": 0,
+      "orders": 400,
       "signed_fees": -36
-    },
-    {
-      "absolute_fees": 480,
-      "aggregate_breached": true,
-      "candidate": "shaves_within_tolerance",
-      "keys_reported": 0,
-      "orders": 400,
-      "signed_fees": 480
-    },
-    {
-      "absolute_fees": 480,
-      "aggregate_breached": true,
-      "candidate": "overcharges_within_tolerance",
-      "keys_reported": 0,
-      "orders": 400,
-      "signed_fees": -480
-    },
-    {
-      "absolute_fees": 480,
-      "aggregate_breached": false,
-      "candidate": "rounds_both_ways",
-      "keys_reported": 0,
-      "orders": 400,
-      "signed_fees": -42
     }
   ],
   "config": {
     "aggregate_bound": 100,
     "n_orders": 200,
+    "order_counts": [
+      50,
+      100,
+      200,
+      400
+    ],
     "seeds": [
       1,
       2,
@@ -112,29 +118,30 @@
       2,
       5,
       10
-    ]
+    ],
+    "volume_tolerance": 5
   },
   "headline": {
-    "absolute_deviation_noise": 240,
-    "absolute_deviation_shave": 240,
+    "absolute_deviation_noise": 200,
+    "absolute_deviation_shave": 200,
     "aggregate_catches_both_directions_above_the_threshold": true,
     "aggregate_catches_every_shave": true,
     "aggregate_misses_a_short_period": true,
     "aggregate_never_fires_on_honest_rounding": true,
     "aggregate_spares_rounding_at_every_size": true,
     "drift_is_signed_by_direction": {
-      "overcharges_within_tolerance": -480,
-      "rounds_both_ways": -42,
-      "shaves_within_tolerance": 480
+      "overcharges_within_tolerance": -400,
+      "rounds_both_ways": -36,
+      "shaves_within_tolerance": 400
     },
     "keys_reported_there": 0,
     "note": "the absolute deviations are comparable and the signed drifts are not, which is why the aggregate bound is on the signed sum",
     "orders_wrong_while_nothing_is_reported": 180,
-    "shortest_period_that_escapes": 50,
-    "signed_drift_noise": 36,
-    "signed_drift_there": 240,
+    "shortest_period_that_escapes": 100,
+    "signed_drift_noise": 32,
+    "signed_drift_there": 200,
     "smallest_blinding_tolerance": 2,
-    "smallest_period_where_the_bound_fires": 100,
+    "smallest_period_where_the_bound_fires": 200,
     "tolerances_where_the_per_record_check_sees_nothing": [
       2,
       5,
@@ -142,289 +149,289 @@
     ]
   },
   "provenance": {
-    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
-    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T02:03:06Z"
+    "utc": "2026-11-30T20:46:03Z"
   },
   "rows": [
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 1,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 1,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 1,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 1,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 180,
       "missed": 0,
       "seed": 1,
-      "signed_fees": -36,
+      "signed_fees": -32,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 1,
-      "signed_fees": -36,
+      "signed_fees": -32,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -36,
+      "signed_fees": -32,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -36,
+      "signed_fees": -32,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 1,
-      "signed_fees": -36,
+      "signed_fees": -32,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 2,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 2,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 2,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 2,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 2,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 180,
@@ -432,21 +439,21 @@
       "seed": 2,
       "signed_fees": 20,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 2,
       "signed_fees": 20,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
@@ -454,10 +461,10 @@
       "seed": 2,
       "signed_fees": 20,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
@@ -465,10 +472,10 @@
       "seed": 2,
       "signed_fees": 20,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
@@ -476,172 +483,172 @@
       "seed": 2,
       "signed_fees": 20,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 3,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 3,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "shaves_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": 240,
+      "signed_fees": 200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 180,
       "missed": 0,
       "seed": 3,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 3,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": true,
       "candidate": "overcharges_within_tolerance",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -240,
+      "signed_fees": -200,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 180,
       "missed": 0,
       "seed": 3,
-      "signed_fees": -6,
+      "signed_fees": 2,
       "tolerance": 0,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
-      "keys_reported": 60,
-      "missed": 120,
+      "keys_reported": 20,
+      "missed": 160,
       "seed": 3,
-      "signed_fees": -6,
+      "signed_fees": 2,
       "tolerance": 1,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -6,
+      "signed_fees": 2,
       "tolerance": 2,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -6,
+      "signed_fees": 2,
       "tolerance": 5,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     },
     {
-      "absolute_fees": 240,
+      "absolute_fees": 200,
       "aggregate_breached": false,
       "candidate": "rounds_both_ways",
       "keys_reported": 0,
       "missed": 180,
       "seed": 3,
-      "signed_fees": -6,
+      "signed_fees": 2,
       "tolerance": 10,
-      "truly_divergent": 180
+      "wrong_in_final_books": 180
     }
   ]
 }

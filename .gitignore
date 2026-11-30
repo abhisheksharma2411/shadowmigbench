@@ -13,3 +13,4 @@ paper/arxiv/*.log
 paper/arxiv/*.out
 paper/arxiv/*.fls
 paper/arxiv/*.fdb_latexmk
+paper/arxiv-build.log

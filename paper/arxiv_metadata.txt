@@ -1,5 +1,5 @@
 TITLE
-Behind Is Not Wrong: Live State and Effect Equivalence for Stateful Migrations
+Behind Is Not Wrong: Live State and Effect Equivalence for Deterministic Dual-Write Migrations
 
 AUTHORS
 Abhishek Sharma
@@ -11,15 +11,21 @@ CROSS-LIST
 cs.DB
 
 COMMENTS
-6 pages, 4 figures, 4 tables. Artifact (contract, corpus, dual-store
-configuration, all raw results) archived at DOI 10.5281/zenodo.PLACEHOLDER;
-`make reproduce` rebuilds every figure and table from the raw results.
+8 pages, 4 figures, 7 tables. Code, corpus and results: https://github.com/abhisheksharma2411/shadowmigbench (release v1.0.1).
 
-REPORT NUMBER / JOURNAL REFERENCE / MSC CLASS
-(leave blank)
+REPORT NUMBER
+(blank)
+
+JOURNAL REFERENCE
+(blank)
 
 EXTERNAL DOI
-(add the Zenodo DOI once minted)
+(blank)
 
 ACM CLASS
-D.2.7; D.2.5; H.2.4
+D.2.5; D.2.7; H.2.4
+
+NOTES
+The abstract to paste is paper/arxiv_abstract.txt, generated from the paper.
+A future archival DOI for the software goes in the paper's artifact statement
+and in COMMENTS, never in EXTERNAL DOI.

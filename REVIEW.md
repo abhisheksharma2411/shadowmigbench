@@ -1,56 +1,40 @@
-# Claim-to-evidence matrix, limitations, readiness
+# Claim-to-evidence matrix, limitations, readiness (v1.0.1)
 
 | # | Claim | Evidence | Strength |
 |---|---|---|---|
-| C1 | A raw shadow diff is dominated by false alarms | E1: 7,524 FP against 1,142 real; 6.6:1 | Strong |
-| C2 | It cannot recognise a system as equivalent to itself | E1 identity case: 566 orders reported, contract 0 | **Strongest**; no design choice of ours can flatter it |
-| C3 | The declared abstraction contributes little | E1: 13.2% → 13.7% precision | Strong; against our expectation |
-| C4 | The catch-up test is what makes the check sound | E2: precision and recall 1.0 at all 10 bounds | **Strong; overturned the contract we set out to write** |
-| C5 | The read ordering is a correctness detail | E3: 1,672 false alarms reversed vs 0 | Strong |
-| C6 | No single check covers the defects | E4: state 10/11, effect 4/11, emission 1/11, together 11/11 | Strong |
-| C7 | These defects need a history | E6: 8/11 need ≥3 commands on one key; one needs 4 | Strong |
-| C8 | The SQL formulation agrees with the reference | E5: 1,589/1,589 at three instants per run | Strong |
-| C9 | Checking is cheap enough to leave on | E7: linear in open orders, 0.47× the raw diff | Machine-specific absolutes; shape transfers |
+| C1 | At aligned positions the verdict equals the prefix oracle | E1: 0 FP, recall 1.0 at aligned observations, recorded for every observation of every run | Follows from the correctness argument; checked, not independent |
+| C2 | A raw diff cannot recognise identity | E1 identity: raw diff 883, declared abstraction 826, contract 0 | Strongest; independent of our defects |
+| C3 | Abstention has a cost | E1: 883 truly divergent observations abstained, recall 97.7%; 16 truth keys never detected | Measured |
+| C4 | Final-state truth mis-scores transient divergence | E1: 1,142 vs 1,178 truth keys; probe: 80 correct reports scored false | Strong; the probe is ours |
+| C5 | Separate progress and state reads give false divergences when both sides advance | E3: 723 (progress first), 593 (state first) at a 50-tick gap; state first also 34 false equivalences; atomic snapshots 0 of either everywhere | Strong |
+| C6 | The bound only splits abstentions; the lag clock matters | E2: divergent observations identical at 10 bounds (true by construction; confirms the implementation); newest-command clock reports fewer lagging observations up to bound 400 | Strong |
+| C7 | No single check covers the defects | E4: state 10/11, intended emission 4/11, emission 1/11, together 11/11 | Strong on our corpus; the emission case is ours |
+| C8 | SQL states the same rules | E5: 1,843/1,843 verdicts, all three non-equivalent kinds present | Strong for loaded snapshots; not for concurrent writers |
+| C9 | A per-record tolerance hides a systematic shave | E8: tolerance 2, 0 reported, 180/200 wrong; aggregate signed bound of 100 (our choice) fires from 200 orders | Strong for the shave; escapes at 100 orders; a fixed bound would eventually fire on honest rounding over long windows |
 
 ## What the evidence does not support
 
-- **Detection power against defects we did not write.** We wrote both. C2 is
-  the part immune to this.
-- **LLM drift rates.** The candidates are hand-written. The classes are cited
-  from published work, not measured here.
-- **The abstraction itself.** Ground truth and the contract share it, so the
-  precision figures measure the timing rule. That is the intended measurement
-  and the paper says so.
-- **Concurrency.** Replay is deterministic and single-threaded.
-- **Field prevalence.** The share-of-orders figures are properties of our
-  workload patterns.
-
-## Adversarial review, and what it changed
-
-1. **The convergence bound was inert.** The whole contract was built on it.
-   Sweeping it showed precision and recall unchanged at every value. The
-   contract was restated around the catch-up test, and the paper reports the
-   sequence rather than presenting the final version as the plan.
-2. **"Behind" was reported as "wrong"** — the exact failure the paper criticises
-   in existing tooling. A third verdict was added.
-3. **The read-ordering experiment initially found nothing**, because the stale
-   snapshot was a live reference. Real snapshot, real hazard: 1,672 vs 0.
-4. **Ground truth ignored the contract's declarations**, hiding one candidate's
-   false alarms. Caught by an unexplained zero in a per-candidate table.
-5. **Two corpus patterns could not discriminate** — a duplicate command with no
-   room to take effect, and an effects arm with no stubbed sink modelled.
-6. **A SQL NULL bug** reported the pre-cutover population as lagging. Caught by
-   parity checking against the Python reference.
-7. **Timing claims were hard-coded** and would have failed reproduction on any
-   other machine. Changed to assert ordering and shape.
+- Detection of defects somebody else would write (C1 and C7 are on our corpus).
+- Correctness of the declared abstraction itself (oracle and contract share it).
+- Concurrency, non-deterministic replay, or independent stores.
+- Dual writes without a shared positioned log, at-least-once delivery without
+  deduplication, or services whose rows depend on other keys.
+- SQL tolerances (the query compares the seven fields exactly) or the
+  transactional write path (tables are loaded from snapshots).
+- Cost advantage: with snapshot copies the contract costs 1.18 times the raw
+  diff on one machine.
+- Anything about model-generated migrations.
+- Field prevalence: shares of orders affected are properties of our patterns.
 
 ## Reproducibility
 
-`make reproduce` runs clean-room. 38 tests. `scripts/verify_claims.py` checks
-53 numeric claims and fails the build if one drifts.
+`make reproduce` runs preflight, E1-E9 with PostgreSQL, the unit tests, every
+gate, the paper and the arXiv archive compiled from a fresh extraction, and
+stops the container on success or failure. Test and claim counts are printed by
+the commands themselves (`pytest`, `scripts/verify_claims.py`) rather than
+recorded here, so this file cannot go stale on them.
 
 ## Readiness
 
-Ready to submit. Dependencies: the Zenodo DOI is not minted, and the
-LLM-candidate arm is unrun with the reason stated in `BLOCKERS.md` and the
-paper's Limitations.
+The v1.0.1 tag, GitHub release, DOI and arXiv upload are not done and need the
+author's approval (`BLOCKERS.md`).

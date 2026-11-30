@@ -66,5 +66,16 @@ def test_shadow_mode_stubs_the_sink_but_records_the_intent():
     shadow = LegacyLedger(shadow=True)
     for led in (live, shadow):
         apply(led, ("AUTHORIZE", 10_000), ("CAPTURE", 10_000))
-    assert live.effects and not shadow.effects
+    assert live.sink_calls and not shadow.sink_calls
     assert [e.identity for e in shadow.intended] == [e.identity for e in live.intended]
+
+
+def test_a_retry_with_the_same_reference_is_one_operation():
+    """Identity is (type, key, reference); the amount does not make a new one."""
+    led = LegacyLedger()
+    led.apply(Command(0, 0, "AUTHORIZE", "o1", {"amount": 10_000, "ref": "a"}))
+    led.apply(Command(1, 10, "CAPTURE", "o1", {"amount": 3_000, "ref": "cap-1"}))
+    led.apply(Command(2, 20, "CAPTURE", "o1", {"amount": 3_000, "ref": "cap-1"}))
+    led.apply(Command(3, 30, "CAPTURE", "o1", {"amount": 3_000, "ref": "cap-2"}))
+    assert led.observable().values["o1"]["captured"] == 6_000
+    assert [e.ref for e in led.intended] == ["cap-1", "cap-2"]

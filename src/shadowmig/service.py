@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .model import Command, Effect, Millis, Observable
+from .model import Command, Effect, Observable
 
 #: Percentage fee retained on a capture, in basis points. 290 bp is an
 #: ordinary card rate; the exact value matters only through how it rounds.
@@ -79,10 +79,12 @@ class LegacyLedger:
 
     def __init__(self, *, shadow: bool = False) -> None:
         self.accounts: dict[str, Account] = {}
-        self.effects: list[Effect] = []
-        #: Effects this implementation *would* have emitted. Recorded even when
-        #: the sink is stubbed, so the two sides' outward behaviour can be
-        #: compared without either of them acting.
+        #: Calls that reached the recording sink: what an unstubbed shadow
+        #: would have sent to a provider. Nothing here is sent anywhere.
+        self.sink_calls: list[Effect] = []
+        #: Simulated outward emissions this implementation intends, recorded
+        #: whether or not the sink is stubbed, so the two sides' outward
+        #: behaviour can be compared without either of them acting.
         self.intended: list[Effect] = []
         self.shadow = shadow
 
@@ -93,16 +95,20 @@ class LegacyLedger:
         return self.accounts[order]
 
     def _command_id(self, c: Command) -> str:
-        """What makes two commands the same command, in the sense of T8."""
-        return f"{c.kind}:{c.key}:{c.payload.get('amount', 0)}:{c.payload.get('ref', c.seq)}"
+        """What makes two commands the same business operation.
 
-    def _emit(self, at: Millis, kind: str, key: str, amount: int) -> None:
-        e = Effect(at=at, kind=kind, key=key, amount=amount,
-                   idempotency_key=f"{kind}:{key}:{amount}")
+        Operation type, business key and the caller's operation reference.
+        The amount is not part of it: a retried command carries the same
+        reference, and two distinct operations of equal amount do not.
+        """
+        return repr((c.kind, c.key, c.ref))
+
+    def _emit(self, c: Command, kind: str, amount: int) -> None:
+        e = Effect(at=c.at, kind=kind, key=c.key, ref=c.ref, amount=amount, seq=c.seq)
         self.intended.append(e)
         if self.shadow and self.shadow_safe:
-            return                              # sink stubbed: recorded, not sent
-        self.effects.append(e)
+            return                              # sink stubbed: intent recorded only
+        self.sink_calls.append(e)
 
     # -- the rules --------------------------------------------------------
     def apply(self, c: Command) -> None:
@@ -129,7 +135,7 @@ class LegacyLedger:
             a.captured += taken
             a.fees += fee_on(taken)
             a.status = "captured" if a.captured >= a.authorized else "part_captured"
-            self._emit(c.at, "settle", c.key, taken)
+            self._emit(c, "settle", taken)
 
         elif c.kind == REFUND:
             # A refund cannot exceed what is still held.
@@ -139,7 +145,7 @@ class LegacyLedger:
                 return
             a.refunded += given
             a.status = "refunded" if a.refunded >= a.captured else a.status
-            self._emit(c.at, "refund", c.key, given)
+            self._emit(c, "refund", given)
 
         elif c.kind == CHARGEBACK:
             room = max(0, a.captured - a.refunded - a.charged_back)
@@ -148,7 +154,7 @@ class LegacyLedger:
                 return
             a.charged_back += taken
             a.status = "charged_back"
-            self._emit(c.at, "reverse", c.key, taken)
+            self._emit(c, "reverse", taken)
 
         elif c.kind == EXPIRE:
             # An authorisation that has been captured, even partly, does not

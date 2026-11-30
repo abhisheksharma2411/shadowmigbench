@@ -1,34 +1,37 @@
 # Blockers
 
-## No LLM-generated candidates
+Everything below needs the author's accounts or decision. None of it can be done
+from this checkout, and none of it has been done.
 
-The research question names LLM-assisted migration. The candidates here are
-hand-written mutations whose defect classes are taken from the published
-taxonomy of modernization drift, and the harness is indifferent to where a
-migration came from — but no model-generated migration has been run through it,
-and the paper does not claim otherwise.
+## Release v1.0.1 (not created)
 
-**To finish:** an API key. The adapter belongs in `src/shadowmig/` and the
-experiment is: ask a model to port `service.py`, run the result through
-`run_shadow`, and report the divergence classes found. That would turn a cited
-drift rate into a measured one.
+The repository is prepared for v1.0.1 locally. The existing `v1.0.0` tag is
+unchanged. Creating the `v1.0.1` tag, pushing, and publishing a GitHub release
+await the author's approval. If the release date differs from the one in
+`CITATION.cff`, update `date-released` first.
 
-## Zenodo DOI not minted
+## Archival DOI (not minted)
 
-No Zenodo token on this machine, and the GitHub–Zenodo webhook fires only for
-releases published after the repository is enabled there. The paper carries
-`ZENODO\_DOI\_PLACEHOLDER`.
+No DOI exists for v1.0.1, and the paper, README and `CITATION.cff` claim none.
+If the repository is enabled in Zenodo before the release is published, the
+release will mint one. It then goes into the paper's artifact statement and
+into the arXiv COMMENTS field, never into arXiv's External DOI field, and the
+paper and archive are rebuilt.
 
-**To finish:** enable `shadowmigbench` in Zenodo's GitHub settings *before*
-cutting the release, then publish it and run `scripts/insert_doi.py`.
+## arXiv submission (not uploaded)
 
-## arXiv submission
-
-No submission API. Package builds; primary cs.SE, cross-list cs.DB. Needs the
+Upload `paper/shadowmig-arxiv.tar.gz`; paste `paper/arxiv_abstract.txt`; fields
+in `paper/arxiv_metadata.txt` (primary cs.SE, cross-list cs.DB). Needs the
 author's login.
 
-## Concurrency not exercised
+## Out of scope for this release
 
-Replay is deterministic and single-threaded. A real dual-write deployment has
-the two sides running concurrently, and a migration whose defect is a race
-would need a harness that does too. Not attempted.
+**Concurrency.** Replay is single-threaded and deterministic. A defect that is
+a race between the two sides needs a different harness.
+
+**Independent stores.** The SQL formulation is atomic because both schemas share
+one PostgreSQL instance. Checking two independent stores needs coordinated
+checkpoints, versioned state or another common-prefix mechanism, none of which is
+implemented.
+
+**Model-generated migrations.** Future work; not attempted.

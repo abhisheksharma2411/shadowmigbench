@@ -1,5 +1,21 @@
 {
   "config": {
+    "contract": {
+      "aggregate_bounds": {},
+      "candidate_may_emit": false,
+      "convergence_bound": 400,
+      "effect_order_matters": false,
+      "name": "ledger-v2",
+      "nondeterministic_fields": [
+        "internal_id"
+      ],
+      "tolerances": {}
+    },
+    "effect_identity": [
+      "kind",
+      "key",
+      "operation_reference"
+    ],
     "n_orders": 200,
     "seeds": [
       1,
@@ -26,7 +42,7 @@
       ],
       "n": 4
     },
-    "emitted": {
+    "emission": {
       "caught": [
         "emits_in_shadow"
       ],
@@ -63,16 +79,32 @@
       "n": 10
     }
   },
+  "coverage_live_effect": [
+    "capture_after_chargeback",
+    "chargeback_sign",
+    "not_idempotent",
+    "unclamped_refund"
+  ],
   "headline": {
-    "caught_by_all_three": 11,
-    "caught_by_effect_alone": 4,
-    "caught_by_emission_alone": 1,
-    "caught_by_state_alone": 10,
+    "caught_by_any": 11,
+    "caught_by_effect": 4,
+    "caught_by_effect_live": 4,
+    "caught_by_emission": 1,
+    "caught_by_state": 10,
     "defects": 11,
+    "emits_in_shadow_state_keys": 0,
     "false_alarms_on_correct_candidates": 0,
     "invisible_to_state": [
       "emits_in_shadow"
     ],
+    "live_and_final_effect_checks_agree_on_defects": true,
+    "live_effect_keys_not_found_at_end": 0,
+    "only_emission": [
+      "emits_in_shadow"
+    ],
+    "sink_call_runs": 3,
+    "sink_calls_emits_in_shadow": 1020,
+    "sink_calls_per_run": 340,
     "state_divergent_but_effect_equivalent": [
       "expires_after_capture",
       "fee_on_gross",
@@ -84,130 +116,198 @@
   },
   "per_candidate": {
     "capture_after_chargeback": {
-      "defect_class": "missing_guard",
-      "effect": 60,
-      "emitted": 0,
+      "class": "missing_guard",
+      "effect_findings": 60,
+      "effect_kinds": {
+        "extra_effect": 60
+      },
+      "intended_emissions": 1080,
       "is_defective": true,
+      "live_effect_keys": 60,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 60
+      "sink_calls": 0,
+      "state_keys": 60
     },
     "chargeback_sign": {
-      "defect_class": "sign",
-      "effect": 120,
-      "emitted": 0,
+      "class": "sign",
+      "effect_findings": 60,
+      "effect_kinds": {
+        "amount_mismatch": 60
+      },
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 60,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 120
+      "sink_calls": 0,
+      "state_keys": 120
     },
     "emits_in_shadow": {
-      "defect_class": "unstubbed_sink",
-      "effect": 0,
-      "emitted": 1020,
+      "class": "unstubbed_sink",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 0
+      "sink_calls": 1020,
+      "state_keys": 0
     },
     "expires_after_capture": {
-      "defect_class": "state_transition",
-      "effect": 0,
-      "emitted": 0,
+      "class": "state_transition",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 60
+      "sink_calls": 0,
+      "state_keys": 60
     },
     "fee_on_gross": {
-      "defect_class": "numeric_semantics",
-      "effect": 0,
-      "emitted": 0,
+      "class": "numeric_semantics",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 240
+      "sink_calls": 0,
+      "state_keys": 240
     },
     "generates_own_ids": {
-      "defect_class": "(correct)",
-      "effect": 0,
-      "emitted": 0,
+      "class": "(correct)",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": false,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 0
+      "sink_calls": 0,
+      "state_keys": 0
     },
     "legacy": {
-      "defect_class": "(correct)",
-      "effect": 0,
-      "emitted": 0,
+      "class": "(correct)",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": false,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 0
+      "sink_calls": 0,
+      "state_keys": 0
     },
     "missing_initial_state": {
-      "defect_class": "initial_state",
-      "effect": 0,
-      "emitted": 0,
+      "class": "initial_state",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 36
+      "sink_calls": 0,
+      "state_keys": 36
     },
     "not_idempotent": {
-      "defect_class": "idempotency",
-      "effect": 60,
-      "emitted": 0,
+      "class": "idempotency",
+      "effect_findings": 60,
+      "effect_kinds": {
+        "duplicate_effect": 60
+      },
+      "intended_emissions": 1080,
       "is_defective": true,
+      "live_effect_keys": 60,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 60
+      "sink_calls": 0,
+      "state_keys": 60
     },
     "overwriting_capture": {
-      "defect_class": "accumulation",
-      "effect": 0,
-      "emitted": 0,
+      "class": "accumulation",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 60
+      "sink_calls": 0,
+      "state_keys": 60
     },
     "representational_rewrite": {
-      "defect_class": "(correct)",
-      "effect": 0,
-      "emitted": 0,
+      "class": "(correct)",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": false,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 0
+      "sink_calls": 0,
+      "state_keys": 0
     },
     "slow_but_correct": {
-      "defect_class": "(correct)",
-      "effect": 0,
-      "emitted": 0,
+      "class": "(correct)",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": false,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 0
+      "sink_calls": 0,
+      "state_keys": 0
     },
     "status_on_partial_refund": {
-      "defect_class": "state_transition",
-      "effect": 0,
-      "emitted": 0,
+      "class": "state_transition",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 120
+      "sink_calls": 0,
+      "state_keys": 140
     },
     "truncated_fee": {
-      "defect_class": "numeric_semantics",
-      "effect": 0,
-      "emitted": 0,
+      "class": "numeric_semantics",
+      "effect_findings": 0,
+      "effect_kinds": {},
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 0,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 266
+      "sink_calls": 0,
+      "state_keys": 266
     },
     "unclamped_refund": {
-      "defect_class": "missing_guard",
-      "effect": 240,
-      "emitted": 0,
+      "class": "missing_guard",
+      "effect_findings": 120,
+      "effect_kinds": {
+        "amount_mismatch": 120
+      },
+      "intended_emissions": 1020,
       "is_defective": true,
+      "live_effect_keys": 120,
+      "live_not_final": 0,
       "runs": 3,
-      "state": 120
+      "sink_calls": 0,
+      "state_keys": 120
     }
   },
   "provenance": {
-    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
-    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T02:02:50Z"
+    "utc": "2026-11-30T20:45:20Z"
   }
 }

@@ -1,32 +1,40 @@
 {
   "comparison_cost": [
     {
-      "abstraction_ms": 0.25691599876154214,
-      "contract_ms": 0.26649999199435115,
-      "naive_ms": 0.7258330006152391,
-      "orders": 200
+      "abstraction_ms": 0.2677500001482258,
+      "contract_ms": 0.3399580000404967,
+      "divergent_keys": 95,
+      "naive_ms": 0.7410410003103607,
+      "orders": 200,
+      "snapshot_ms": 0.15304199996535317
     },
     {
-      "abstraction_ms": 1.3300829887157306,
-      "contract_ms": 1.426707996870391,
-      "naive_ms": 3.7026249920018017,
-      "orders": 1000
+      "abstraction_ms": 1.385750000281405,
+      "contract_ms": 1.8002920000981248,
+      "divergent_keys": 490,
+      "naive_ms": 3.7719169999945734,
+      "orders": 1000,
+      "snapshot_ms": 0.9326250001322478
     },
     {
-      "abstraction_ms": 7.3487500048941,
-      "contract_ms": 7.699958005105145,
-      "naive_ms": 20.26541600935161,
-      "orders": 5000
+      "abstraction_ms": 7.715665999967314,
+      "contract_ms": 12.243749999925058,
+      "divergent_keys": 2450,
+      "naive_ms": 20.38404199993238,
+      "orders": 5000,
+      "snapshot_ms": 6.450124999901163
     },
     {
-      "abstraction_ms": 40.50141599145718,
-      "contract_ms": 41.113957995548844,
-      "naive_ms": 83.68320899899118,
-      "orders": 20000
+      "abstraction_ms": 33.883624999816675,
+      "contract_ms": 71.77233299989894,
+      "divergent_keys": 9800,
+      "naive_ms": 89.39987500025381,
+      "orders": 20000,
+      "snapshot_ms": 33.68095799987714
     }
   ],
   "config": {
-    "note": "best of N, single core",
+    "note": "best of N, single core, one machine",
     "repeats": 5,
     "sizes": [
       200,
@@ -36,25 +44,24 @@
     ]
   },
   "headline": {
-    "comparisons_per_second_at_20k": 24.322640017005025,
-    "contract_ms_at_20k_orders": 41.113957995548844,
-    "contract_us_per_order_at_20k": 2.055697899777442,
-    "contract_vs_naive_at_20k": 0.4913047490332796
+    "contract_ms_at_20k_orders": 71.77233299989894,
+    "contract_vs_naive_at_20k": 0.8028236392913879,
+    "contract_with_snapshots_vs_naive_at_20k": 1.179568662702008
   },
   "provenance": {
-    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
-    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T02:03:01Z"
+    "utc": "2026-11-30T20:45:31Z"
   },
   "replay_cost": {
-    "both_ms": 2.3619170096935704,
+    "both_ms": 3.608874999827094,
     "commands": 1550,
-    "legacy_only_ms": 1.0756249976111576
+    "legacy_only_ms": 1.6751250000197615
   },
   "sql_cost": {
-    "abstraction_sql_ms": 10.149666995857842,
-    "contract_sql_ms": 14.762833001441322,
+    "abstraction_sql_ms": 10.3914999999688,
+    "contract_sql_ms": 14.627500000187865,
     "orders": 5000
   }
 }

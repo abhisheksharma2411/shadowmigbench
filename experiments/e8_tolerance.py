@@ -22,6 +22,11 @@ rounding goes both ways and cancels; a systematic shave does not. To show the
 sign is what does the work, the absolute deviation is reported beside it --
 identical for the two candidates, so a check on total deviation would fail both
 or neither.
+
+"Wrong" here means the final books: keys whose observable differs, compared
+exactly (no tolerance), after the whole log has been applied to both sides.
+That is the quantity a per-record tolerance hides, so it is stated as such
+rather than borrowed from E1's prefix oracle.
 """
 
 from __future__ import annotations
@@ -43,6 +48,8 @@ N_ORDERS = 200
 ORDER_COUNTS = (50, 100, 200, 400)
 BOUND = 400
 TOLERANCES = (0, 1, 2, 5, 10)
+#: The per-record tolerance used while the period length is swept.
+VOLUME_TOLERANCE = 5
 #: The aggregate allowance, in minor units. Set well above the cancelling
 #: drift of honest rounding and well below a systematic shave, which is the
 #: gap the experiment is measuring.
@@ -57,8 +64,17 @@ def contract(tolerance: int, *, aggregate: bool) -> MigrationContract:
         tolerances={"fees": tolerance, "net": tolerance},
         aggregate_bounds=({"fees": AGGREGATE_BOUND, "net": AGGREGATE_BOUND}
                           if aggregate else {}),
-        candidate_may_emit=True,
+        candidate_may_emit=False,
     )
+
+
+def wrong_in_final_books(r) -> set[str]:
+    """Keys whose final observables differ with no tolerance applied."""
+    exact = MigrationContract(name="exact",
+                              nondeterministic_fields=frozenset({"internal_id"}))
+    ol, oc = r.final_legacy.observable(), r.final_candidate.observable()
+    return {k for k in ol.keys() | oc.keys()
+            if exact.differing_fields(ol.values.get(k), oc.values.get(k))}
 
 
 def main() -> None:
@@ -72,11 +88,12 @@ def main() -> None:
                 ct = contract(tol, aggregate=True)
                 r = run_shadow(workload, cls, ct)
                 drift = aggregate_drift(r.final_legacy, r.final_candidate, ct)
+                wrong = wrong_in_final_books(r)
                 rows.append({
                     "seed": seed, "candidate": cls.name, "tolerance": tol,
                     "keys_reported": len(r.contract.keys_reported),
-                    "truly_divergent": len(r.truly_divergent),
-                    "missed": len(r.truly_divergent - r.contract.keys_reported),
+                    "wrong_in_final_books": len(wrong),
+                    "missed": len(wrong - r.contract.keys_reported),
                     "signed_fees": drift["signed"]["fees"],
                     "absolute_fees": drift["absolute"]["fees"],
                     "aggregate_breached": drift["breached"],
@@ -88,7 +105,7 @@ def main() -> None:
     # work at the one size we happened to test.
     for n in ORDER_COUNTS:
         workload = build_workload(seed=SEEDS[0], n_orders=n)
-        ct = contract(5, aggregate=True)
+        ct = contract(VOLUME_TOLERANCE, aggregate=True)
         for cls in TOLERANCE_PROBES:
             r = run_shadow(workload, cls, ct)
             drift = aggregate_drift(r.final_legacy, r.final_candidate, ct)
@@ -124,6 +141,8 @@ def main() -> None:
         "config": {"seeds": list(SEEDS), "n_orders": N_ORDERS,
                    "tolerances": list(TOLERANCES),
                    "aggregate_bound": AGGREGATE_BOUND,
+                   "volume_tolerance": VOLUME_TOLERANCE,
+                   "order_counts": list(ORDER_COUNTS),
                    "shave": ShavesWithinTolerance.shave},
         "rows": rows,
         "by_order_count": volume,
@@ -131,7 +150,7 @@ def main() -> None:
             "tolerances_where_the_per_record_check_sees_nothing": per_record_blind,
             "smallest_blinding_tolerance": smallest_blind,
             "orders_wrong_while_nothing_is_reported": (
-                max((r["truly_divergent"] for r in at_blind), default=0)),
+                max((r["wrong_in_final_books"] for r in at_blind), default=0)),
             "keys_reported_there": max((r["keys_reported"] for r in at_blind),
                                        default=None),
             "signed_drift_there": max((r["signed_fees"] for r in at_blind),
@@ -151,12 +170,14 @@ def main() -> None:
                 r["candidate"]: r["signed_fees"] for r in volume
                 if r["orders"] == max(ORDER_COUNTS)},
             # Only where the period is large enough for the drift to reach a
-            # fixed bound. The 50-order period is the counterexample and is
-            # the honest limit of this fix.
+            # fixed bound. Shorter periods escape it; that is the limit of
+            # this fix, reported as `shortest_period_that_escapes`.
             "aggregate_catches_both_directions_above_the_threshold": all(
                 r["aggregate_breached"] for r in volume
                 if r["candidate"].endswith("_within_tolerance")
-                and r["orders"] >= 100),
+                and r["orders"] >= min((v["orders"] for v in volume
+                                        if v["candidate"] == "shaves_within_tolerance"
+                                        and v["aggregate_breached"]), default=0)),
             "aggregate_misses_a_short_period": any(
                 not r["aggregate_breached"] for r in volume
                 if r["candidate"].endswith("_within_tolerance")),

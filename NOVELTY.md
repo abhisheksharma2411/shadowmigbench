@@ -1,91 +1,61 @@
 # Novelty and prior art
 
-Live search 2026-09-14, plus the guardrails in the project brief.
+Literature checked 2026-11-30 against primary sources (arXiv abstract pages, the
+Scientist repository README, the Stripe blog post). Bibliographic data in the
+paper is taken from those pages.
 
-## What is claimed
+## What is claimed, cautiously
 
-**A correctness contract for live dual-write shadow execution**: a statement of
-which observed differences between a legacy service and a candidate migration
-are equivalence violations, distinguishing a candidate that is *wrong* from one
-that is *behind* from one that merely *stores things differently*; an
-implementation against dual stores with the contract expressed a second time as
-SQL; and a corpus measuring the difference between checking this way and
-diffing.
-
-The load-bearing measurement is the comparison between comparators on identical
-runs (13.2% precision to 100%), and the identity case where the candidate is
-the reference implementation and every report is false by construction.
+1. **A verdict contract for deterministic dual-write runs**: a declared
+   observable; a divergent verdict only when both sides' snapshots reflect the
+   same per-key log position, read atomically with state; abstention otherwise
+   (undetermined, or lagging past a bound measured from the oldest unapplied
+   command); and the assumptions under which this is sound.
+2. **Separate state, intended-emission and sink-call checks**, with emissions
+   identified by a business operation reference and amount compared as payload.
+3. **An executable authored corpus** with a prefix-replay oracle, an adversarial
+   read-protocol experiment, and an SQL formulation for co-located schemas.
 
 ## What is not claimed
 
-Not claimed: a first shadow-execution system, novelty in equivalence checking
-generally, or a measurement of how often LLM migrations produce these defects.
-The candidates are hand-written; the drift taxonomy is taken from published
-work and cited rather than reproduced.
+A new shadow-execution mechanism; equivalence checking in general; detection
+power against defects written by others; anything about how often models
+produce these defects; anything about independent stores or concurrent writers.
 
-Not claimed: that the checker finds defects somebody else would write. We wrote
-both. What the corpus supports is the relative comparison and the cost.
+## Related work and how this differs
 
-## Occupied ground, and how this differs
+**GitHub Scientist** (github.com/github/scientist): runs a control and a
+candidate code path and compares results. Its README says it is only safe for
+methods that do not change data, and recommends writing to both systems and
+verifying at read time. *Difference*: a result comparison at a call site; no
+rule for when a difference between two stateful implementations still consuming
+commands may be called a divergence.
 
-**RepoMod-Bench** (arXiv:2602.22518) — 21 repositories, 8 languages, 1.6M LOC,
-11,616 tests, evaluated through standardized CLI and REST interfaces so one
-hidden suite validates any implementation. Agent pass rates collapse from
-91.3% under 10K LOC to 15.3% above 50K.
+**Stripe, "Online migrations at scale"** (J. Xu, 2017): the four-step
+dual-writing pattern, with Scientist used to verify read paths. *Difference*:
+practice, not a verdict rule.
 
-*Difference*: offline, against a fixed set of inputs. Our defects need a
-particular history on one key before the two implementations differ at all, and
-8 of 11 need three or more commands on that key. A suite reaches those only if
-somebody anticipated the sequence.
+**RepoMod-Bench** (arXiv:2602.22518; Li, Ben-Israel, Raz, Ahmed, Serebro,
+Raux): repository modernization evaluated with implementation-agnostic test
+suites. **ScarfBench** (arXiv:2605.06754; Pavuluri, McGinn, Saxena, Safta,
+Tamilselvam, Pavuluri, Merler, Ray, Krishna): cross-framework Java migration
+with an executable oracle. *Difference*: both evaluate a finished migration
+against tests; here a stateful service is compared on a command stream.
 
-**ScarfBench** (arXiv:2605.06754) — cross-framework application migration in
-enterprise Java.
+**Articulate but Wrong** (arXiv:2605.21537; Reddy, Lolla, Sanku): models often
+fail to notice their own semantic drift. *Role*: motivation for external
+checks; no model-generated migration is run here.
 
-*Difference*: same shape. A benchmark of finished artifacts, not of a rollout.
+**Runtime verification over out-of-order streams** (Basin, Klaedtke,
+Zălinescu; CAV 2017, arXiv:1707.05555; ACM TOCL, arXiv:1909.11593):
+three-valued monitoring under delay, loss and reordering. *Difference*: our
+undetermined verdict plays a similar role, but both sides share one ordered log,
+so progress is read rather than inferred.
 
-**"Articulate but Wrong"** (arXiv:2605.21537, Reddy, Lolla and Sanku) — 1,980
-modernization attempts across 11 models; behaviour changes in 39.7% of attempts
-on problematic code against 7.0% on control, and 31.7% of the drift is endorsed
-by the model that produced it. Drift does not correlate with model capability.
+**Sibling work.** ReconStream (arXiv:2610.14470) contributed the bound this
+contract started from; here the bound only affects the lagging channel.
+StreamCheck (arXiv:2611.31298) detects exactly-once violations statically;
+`not_idempotent` is a related defect seen from the migration side.
 
-*Difference*: this is our motivation, not our competitor. It establishes that
-the check has to be external. It evaluates against tests, which inherits the
-limitation above for stateful services.
-
-**Shadow execution, dual writes, shadow reads** — established industry
-practice, described in engineering writing and patented in several forms
-(for example US 12,306,808, live data migration).
-
-*Difference*: practice without a correctness property. Nothing says which
-differences are violations, so tooling reports all of them and operators
-discount the channel. Supplying the property is the contribution.
-
-**Runtime verification over out-of-order streams** — the three-valued treatment
-of partial knowledge (Basin et al.) that P5 draws on.
-
-*Difference*: we started by transplanting P5's duration bound into this setting
-and measured that it does nothing. Deciding whether a reconciler may declare a
-break turns on a duration because nothing tells you what the bank will do;
-deciding whether a candidate has caught up does not, because both sides read
-the same ordered log. The transplant was discarded, and saying so is part of
-the paper.
-
-## Sibling papers
-
-P5 (ReconStream) contributed the idea this paper started with and then
-disproved in this setting — reported in Section VII-B rather than buried.
-P6 (StreamCheck) supplies one defect class seen from the migration side.
-T8 supplies the operation identity the effect comparison uses.
-
-## Narrowing that happened during the work
-
-1. The contract was built around a convergence bound. Sweeping it showed
-   precision and recall invariant across six orders of magnitude. The contract
-   was restated around the catch-up test and the bound demoted to an
-   operational knob.
-2. We expected the declared abstraction to remove most shadow-diff noise. It
-   moves precision from 13.2% to 13.7%. Reported as measured.
-3. A single state-equivalence check was the original proposal. It misses the
-   candidate whose sink was never stubbed, which is the most expensive defect
-   in the corpus while it lasts. Three checks now, with a coverage matrix
-   showing none subsumes the others.
+The unpublished provider-aware idempotency manuscript cited by v1.0.0 is no
+longer cited or used; emission identity is defined locally.

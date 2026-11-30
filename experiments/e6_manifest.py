@@ -33,7 +33,7 @@ N_ORDERS = 200
 def main() -> None:
     ct = MigrationContract("ledger-v2", convergence_bound=400,
                            nondeterministic_fields=frozenset({"internal_id"}),
-                           candidate_may_emit=True)
+                           candidate_may_emit=False)
     per: dict[str, dict] = {}
 
     for seed in SEEDS:

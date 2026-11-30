@@ -2,8 +2,9 @@
   "config": {
     "contract": {
       "aggregate_bounds": {},
-      "candidate_may_emit": true,
+      "candidate_may_emit": false,
       "convergence_bound": 400,
+      "effect_order_matters": false,
       "name": "ledger-v2",
       "nondeterministic_fields": [
         "internal_id"
@@ -11,558 +12,1107 @@
       "tolerances": {}
     },
     "convergence_bound": 400,
+    "corpus": {
+      "benign": 3,
+      "defective": 11,
+      "reference": 1
+    },
     "n_orders": 200,
+    "oracle": "prefix replay of reference and candidate over the log prefix the legacy had consumed",
     "seeds": [
       1,
       2,
       3
-    ]
+    ],
+    "unit": "observation = (comparison instant, business key)"
   },
   "identity_check": {
-    "abstraction_false_alarms": 546,
+    "abstraction_false_alarms": 826,
+    "abstraction_keys": 576,
     "contract_false_alarms": 0,
-    "naive_false_alarms": 566,
-    "note": "candidate is the legacy implementation; every report is a false alarm"
+    "contract_keys": 0,
+    "naive_false_alarms": 883,
+    "naive_keys": 582,
+    "note": "candidate is the reference; every report is a false alarm"
+  },
+  "oracle_comparison": {
+    "candidates_with_transient_truth_keys": [
+      "status_on_partial_refund"
+    ],
+    "contract_keys_a_final_state_oracle_would_call_false": 20,
+    "truth_keys_final_state": 1142,
+    "truth_keys_prefix": 1178
+  },
+  "oracle_probe": {
+    "deferred_partial_fee": {
+      "final_state_oracle": {
+        "keys_reported": 80,
+        "reported_keys_not_in_truth": 80,
+        "truth_keys": 0
+      },
+      "prefix_oracle": {
+        "abstraction": {
+          "fn": 0,
+          "fp": 752,
+          "fp_aligned": 0,
+          "key_precision": 0.09710391822827939,
+          "key_recall": 1.0,
+          "keys_reported": 587,
+          "keys_with_false_report": 530,
+          "precision": 0.23029682702149437,
+          "recall": 1.0,
+          "reported": 977,
+          "tp": 225,
+          "truth_keys": 175,
+          "truth_keys_detected": 175
+        },
+        "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 131,
+          "aligned": 21819,
+          "aligned_detected": 94,
+          "aligned_recall": 1.0,
+          "aligned_truth": 94,
+          "candidate_ahead": 0,
+          "fn": 131,
+          "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 0.45714285714285713,
+          "keys_reported": 80,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
+          "precision": 1.0,
+          "recall": 0.4177777777777778,
+          "reported": 94,
+          "tp": 94,
+          "truth_keys": 175,
+          "truth_keys_detected": 80
+        },
+        "naive": {
+          "fn": 0,
+          "fp": 772,
+          "fp_aligned": 0,
+          "key_precision": 0.0919931856899489,
+          "key_recall": 1.0,
+          "keys_reported": 587,
+          "keys_with_false_report": 533,
+          "precision": 0.22567703109327983,
+          "recall": 1.0,
+          "reported": 997,
+          "tp": 225,
+          "truth_keys": 175,
+          "truth_keys_detected": 175
+        }
+      },
+      "runs": 3
+    }
   },
   "per_candidate": {
     "capture_after_chargeback": {
-      "comparators": {
+      "class": "missing_guard",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 60,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
-          "fn": 0,
-          "fp": 492,
-          "precision": 0.10869565217391304,
-          "recall": 1.0,
-          "reported": 552,
-          "tp": 60
+          "fn": 20,
+          "fp": 816,
+          "fp_aligned": 0,
+          "key_precision": 0.013888888888888888,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 568,
+          "precision": 0.7148846960167715,
+          "recall": 0.9903194578896418,
+          "reported": 2862,
+          "tp": 2046,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 30,
+          "aligned": 21819,
+          "aligned_detected": 2036,
+          "aligned_truth": 2036,
+          "candidate_ahead": 0,
+          "fn": 30,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 60,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 60,
-          "tp": 60
+          "recall": 0.9854791868344628,
+          "reported": 2036,
+          "tp": 2036,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "naive": {
           "fn": 0,
-          "fp": 506,
-          "precision": 0.10600706713780919,
+          "fp": 853,
+          "fp_aligned": 0,
+          "key_precision": 0.013745704467353952,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 574,
+          "precision": 0.7077766358341898,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 60
+          "reported": 2919,
+          "tp": 2066,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         }
       },
-      "defect_class": "missing_guard",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 60
+      "runs": 3
     },
     "chargeback_sign": {
-      "comparators": {
+      "class": "sign",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 120,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 432,
-          "precision": 0.21739130434782608,
+          "fp": 723,
+          "fp_aligned": 0,
+          "key_precision": 0.0763888888888889,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 532,
+          "precision": 0.8548192771084338,
           "recall": 1.0,
-          "reported": 552,
-          "tp": 120
+          "reported": 4980,
+          "tp": 4257,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 123,
+          "aligned": 21819,
+          "aligned_detected": 4134,
+          "aligned_truth": 4134,
+          "candidate_ahead": 0,
+          "fn": 123,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 120,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 120,
-          "tp": 120
+          "recall": 0.971106412966878,
+          "reported": 4134,
+          "tp": 4134,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         },
         "naive": {
           "fn": 0,
-          "fp": 446,
-          "precision": 0.21201413427561838,
+          "fp": 760,
+          "fp_aligned": 0,
+          "key_precision": 0.07560137457044673,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 538,
+          "precision": 0.8485150488339646,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 120
+          "reported": 5017,
+          "tp": 4257,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         }
       },
-      "defect_class": "sign",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 120
+      "runs": 3
     },
     "emits_in_shadow": {
-      "comparators": {
+      "class": "unstubbed_sink",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 0,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 546,
+          "fp": 826,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 576,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 546,
-          "tp": 0
+          "reported": 826,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 0,
+          "aligned": 21819,
+          "aligned_detected": 0,
+          "aligned_truth": 0,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 0,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
           "reported": 0,
-          "tp": 0
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "naive": {
           "fn": 0,
-          "fp": 566,
+          "fp": 883,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 582,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 0
+          "reported": 883,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         }
       },
-      "defect_class": "unstubbed_sink",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 0
+      "runs": 3
     },
     "expires_after_capture": {
-      "comparators": {
+      "class": "state_transition",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 60,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
-          "fn": 0,
-          "fp": 500,
-          "precision": 0.10714285714285714,
-          "recall": 1.0,
-          "reported": 560,
-          "tp": 60
+          "fn": 37,
+          "fp": 821,
+          "fp_aligned": 0,
+          "key_precision": 0.018900343642611683,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 571,
+          "precision": 0.666395774075579,
+          "recall": 0.9779367918902803,
+          "reported": 2461,
+          "tp": 1640,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 42,
+          "aligned": 21819,
+          "aligned_detected": 1635,
+          "aligned_truth": 1635,
+          "candidate_ahead": 0,
+          "fn": 42,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 60,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 60,
-          "tp": 60
+          "recall": 0.9749552772808586,
+          "reported": 1635,
+          "tp": 1635,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "naive": {
           "fn": 0,
-          "fp": 506,
-          "precision": 0.10600706713780919,
+          "fp": 841,
+          "fp_aligned": 0,
+          "key_precision": 0.018900343642611683,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 571,
+          "precision": 0.6660047656870532,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 60
+          "reported": 2518,
+          "tp": 1677,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         }
       },
-      "defect_class": "state_transition",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 60
+      "runs": 3
     },
     "fee_on_gross": {
-      "comparators": {
+      "class": "numeric_semantics",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 240,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 310,
-          "precision": 0.43636363636363634,
+          "fp": 667,
+          "fp_aligned": 0,
+          "key_precision": 0.07586206896551724,
+          "key_recall": 1.0,
+          "keys_reported": 580,
+          "keys_with_false_report": 536,
+          "precision": 0.9199471915506481,
           "recall": 1.0,
-          "reported": 550,
-          "tp": 240
+          "reported": 8332,
+          "tp": 7665,
+          "truth_keys": 240,
+          "truth_keys_detected": 240
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 159,
+          "aligned": 21819,
+          "aligned_detected": 7506,
+          "aligned_truth": 7506,
+          "candidate_ahead": 0,
+          "fn": 159,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 240,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 240,
-          "tp": 240
+          "recall": 0.9792563600782779,
+          "reported": 7506,
+          "tp": 7506,
+          "truth_keys": 240,
+          "truth_keys_detected": 240
         },
         "naive": {
           "fn": 0,
-          "fp": 330,
-          "precision": 0.42105263157894735,
+          "fp": 724,
+          "fp_aligned": 0,
+          "key_precision": 0.07508532423208192,
+          "key_recall": 1.0,
+          "keys_reported": 586,
+          "keys_with_false_report": 542,
+          "precision": 0.9136965073310287,
           "recall": 1.0,
-          "reported": 570,
-          "tp": 240
+          "reported": 8389,
+          "tp": 7665,
+          "truth_keys": 240,
+          "truth_keys_detected": 240
         }
       },
-      "defect_class": "numeric_semantics",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 240
+      "runs": 3
     },
     "generates_own_ids": {
-      "comparators": {
+      "class": "nondeterminism",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 0,
+      "is_defective": false,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 546,
+          "fp": 826,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 576,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 546,
-          "tp": 0
+          "reported": 826,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 0,
+          "aligned": 21819,
+          "aligned_detected": 0,
+          "aligned_truth": 0,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 0,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
           "reported": 0,
-          "tp": 0
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "naive": {
           "fn": 0,
-          "fp": 566,
+          "fp": 22722,
+          "fp_aligned": 21819,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 636,
+          "keys_with_false_report": 636,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 0
+          "reported": 22722,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         }
       },
-      "defect_class": "nondeterminism",
-      "is_defective": false,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 0
+      "runs": 3
     },
     "legacy": {
-      "comparators": {
+      "class": "reference",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 0,
+      "is_defective": false,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 546,
+          "fp": 826,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 576,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 546,
-          "tp": 0
+          "reported": 826,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 0,
+          "aligned": 21819,
+          "aligned_detected": 0,
+          "aligned_truth": 0,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 0,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
           "reported": 0,
-          "tp": 0
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "naive": {
           "fn": 0,
-          "fp": 566,
+          "fp": 883,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 582,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 0
+          "reported": 883,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         }
       },
-      "defect_class": "reference",
-      "is_defective": false,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 0
+      "runs": 3
     },
     "missing_initial_state": {
-      "comparators": {
+      "class": "initial_state",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 36,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 546,
-          "precision": 0.061855670103092786,
+          "fp": 826,
+          "fp_aligned": 0,
+          "key_precision": 0.058823529411764705,
+          "key_recall": 1.0,
+          "keys_reported": 612,
+          "keys_with_false_report": 576,
+          "precision": 0.7381103360811667,
           "recall": 1.0,
-          "reported": 582,
-          "tp": 36
+          "reported": 3154,
+          "tp": 2328,
+          "truth_keys": 36,
+          "truth_keys_detected": 36
         },
         "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 0,
+          "aligned": 21819,
+          "aligned_detected": 2328,
+          "aligned_truth": 2328,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 36,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
-          "reported": 36,
-          "tp": 36
+          "reported": 2328,
+          "tp": 2328,
+          "truth_keys": 36,
+          "truth_keys_detected": 36
         },
         "naive": {
           "fn": 0,
-          "fp": 566,
-          "precision": 0.059800664451827246,
+          "fp": 883,
+          "fp_aligned": 0,
+          "key_precision": 0.05825242718446602,
+          "key_recall": 1.0,
+          "keys_reported": 618,
+          "keys_with_false_report": 582,
+          "precision": 0.7250077857365307,
           "recall": 1.0,
-          "reported": 602,
-          "tp": 36
+          "reported": 3211,
+          "tp": 2328,
+          "truth_keys": 36,
+          "truth_keys_detected": 36
         }
       },
-      "defect_class": "initial_state",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 36
+      "runs": 3
     },
     "not_idempotent": {
-      "comparators": {
+      "class": "idempotency",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 60,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
-          "fn": 0,
-          "fp": 499,
-          "precision": 0.1073345259391771,
-          "recall": 1.0,
-          "reported": 559,
-          "tp": 60
+          "fn": 20,
+          "fp": 816,
+          "fp_aligned": 0,
+          "key_precision": 0.027491408934707903,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 566,
+          "precision": 0.6975537435137139,
+          "recall": 0.9894847528916929,
+          "reported": 2698,
+          "tp": 1882,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 30,
+          "aligned": 21819,
+          "aligned_detected": 1872,
+          "aligned_truth": 1872,
+          "candidate_ahead": 0,
+          "fn": 30,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 60,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 60,
-          "tp": 60
+          "recall": 0.9842271293375394,
+          "reported": 1872,
+          "tp": 1872,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "naive": {
-          "fn": 0,
-          "fp": 519,
-          "precision": 0.10362694300518134,
-          "recall": 1.0,
-          "reported": 579,
-          "tp": 60
+          "fn": 20,
+          "fp": 873,
+          "fp_aligned": 0,
+          "key_precision": 0.027210884353741496,
+          "key_recall": 1.0,
+          "keys_reported": 588,
+          "keys_with_false_report": 572,
+          "precision": 0.6831215970961887,
+          "recall": 0.9894847528916929,
+          "reported": 2755,
+          "tp": 1882,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         }
       },
-      "defect_class": "idempotency",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 60
+      "runs": 3
     },
     "overwriting_capture": {
-      "comparators": {
+      "class": "accumulation",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 60,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 487,
-          "precision": 0.10968921389396709,
+          "fp": 791,
+          "fp_aligned": 0,
+          "key_precision": 0.034722222222222224,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 556,
+          "precision": 0.7104685212298683,
           "recall": 1.0,
-          "reported": 547,
-          "tp": 60
+          "reported": 2732,
+          "tp": 1941,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 35,
+          "aligned": 21819,
+          "aligned_detected": 1906,
+          "aligned_truth": 1906,
+          "candidate_ahead": 0,
+          "fn": 35,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 60,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 60,
-          "tp": 60
+          "recall": 0.9819680577022154,
+          "reported": 1906,
+          "tp": 1906,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         },
         "naive": {
           "fn": 0,
-          "fp": 507,
-          "precision": 0.10582010582010581,
+          "fp": 848,
+          "fp_aligned": 0,
+          "key_precision": 0.03436426116838488,
+          "key_recall": 1.0,
+          "keys_reported": 582,
+          "keys_with_false_report": 562,
+          "precision": 0.6959483685908928,
           "recall": 1.0,
-          "reported": 567,
-          "tp": 60
+          "reported": 2789,
+          "tp": 1941,
+          "truth_keys": 60,
+          "truth_keys_detected": 60
         }
       },
-      "defect_class": "accumulation",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 60
+      "runs": 3
     },
     "representational_rewrite": {
-      "comparators": {
+      "class": "representation",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 0,
+      "is_defective": false,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 546,
+          "fp": 826,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 576,
+          "keys_with_false_report": 576,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 546,
-          "tp": 0
+          "reported": 826,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "contract": {
+          "abstained": 903,
+          "abstained_on_truth": 0,
+          "aligned": 21819,
+          "aligned_detected": 0,
+          "aligned_truth": 0,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 0,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
           "reported": 0,
-          "tp": 0
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "naive": {
           "fn": 0,
-          "fp": 639,
+          "fp": 22916,
+          "fp_aligned": 21819,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 636,
+          "keys_with_false_report": 636,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 639,
-          "tp": 0
+          "reported": 22916,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         }
       },
-      "defect_class": "representation",
-      "is_defective": false,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 0
+      "runs": 3
     },
     "slow_but_correct": {
-      "comparators": {
+      "class": "lag",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 0,
+      "is_defective": false,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 600,
+          "fp": 2545,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 600,
+          "keys_with_false_report": 600,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 600,
-          "tp": 0
+          "reported": 2545,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "contract": {
+          "abstained": 2693,
+          "abstained_on_truth": 0,
+          "aligned": 20029,
+          "aligned_detected": 0,
+          "aligned_truth": 0,
+          "candidate_ahead": 0,
           "fn": 0,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 0,
+          "keys_with_false_report": 0,
+          "lagging_observations": 1315,
+          "observations": 22722,
           "precision": 1.0,
           "recall": 1.0,
           "reported": 0,
-          "tp": 0
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         },
         "naive": {
           "fn": 0,
-          "fp": 600,
+          "fp": 2654,
+          "fp_aligned": 0,
+          "key_precision": 0.0,
+          "key_recall": 1.0,
+          "keys_reported": 600,
+          "keys_with_false_report": 600,
           "precision": 0.0,
           "recall": 1.0,
-          "reported": 600,
-          "tp": 0
+          "reported": 2654,
+          "tp": 0,
+          "truth_keys": 0,
+          "truth_keys_detected": 0
         }
       },
-      "defect_class": "lag",
-      "is_defective": false,
-      "lagging_keys": 559,
-      "runs": 3,
-      "truth": 0
+      "runs": 3
     },
     "status_on_partial_refund": {
-      "comparators": {
+      "class": "state_transition",
+      "contract_keys_not_in_final_state_truth": 20,
+      "final_state_truth_keys": 120,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 426,
-          "precision": 0.21978021978021978,
+          "fp": 736,
+          "fp_aligned": 0,
+          "key_precision": 0.031088082901554404,
+          "key_recall": 1.0,
+          "keys_reported": 579,
+          "keys_with_false_report": 561,
+          "precision": 0.8403470715835141,
           "recall": 1.0,
-          "reported": 546,
-          "tp": 120
+          "reported": 4610,
+          "tp": 3874,
+          "truth_keys": 156,
+          "truth_keys_detected": 156
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 90,
+          "aligned": 21819,
+          "aligned_detected": 3784,
+          "aligned_truth": 3784,
+          "candidate_ahead": 0,
+          "fn": 90,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 0.8974358974358975,
+          "keys_reported": 140,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 120,
-          "tp": 120
+          "recall": 0.9767681982447083,
+          "reported": 3784,
+          "tp": 3784,
+          "truth_keys": 156,
+          "truth_keys_detected": 140
         },
         "naive": {
           "fn": 0,
-          "fp": 446,
-          "precision": 0.21201413427561838,
+          "fp": 793,
+          "fp_aligned": 0,
+          "key_precision": 0.03076923076923077,
+          "key_recall": 1.0,
+          "keys_reported": 585,
+          "keys_with_false_report": 567,
+          "precision": 0.83008356545961,
           "recall": 1.0,
-          "reported": 566,
-          "tp": 120
+          "reported": 4667,
+          "tp": 3874,
+          "truth_keys": 156,
+          "truth_keys_detected": 156
         }
       },
-      "defect_class": "state_transition",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 120
+      "runs": 3
     },
     "truncated_fee": {
-      "comparators": {
+      "class": "numeric_semantics",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 266,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 308,
-          "precision": 0.4634146341463415,
+          "fp": 578,
+          "fp_aligned": 0,
+          "key_precision": 0.272108843537415,
+          "key_recall": 1.0,
+          "keys_reported": 588,
+          "keys_with_false_report": 428,
+          "precision": 0.9382808328884144,
           "recall": 1.0,
-          "reported": 574,
-          "tp": 266
+          "reported": 9365,
+          "tp": 8787,
+          "truth_keys": 266,
+          "truth_keys_detected": 266
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 305,
+          "aligned": 21819,
+          "aligned_detected": 8482,
+          "aligned_truth": 8482,
+          "candidate_ahead": 0,
+          "fn": 305,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 266,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 266,
-          "tp": 266
+          "recall": 0.965289632411517,
+          "reported": 8482,
+          "tp": 8482,
+          "truth_keys": 266,
+          "truth_keys_detected": 266
         },
         "naive": {
           "fn": 0,
-          "fp": 311,
-          "precision": 0.4610051993067591,
+          "fp": 593,
+          "fp_aligned": 0,
+          "key_precision": 0.272108843537415,
+          "key_recall": 1.0,
+          "keys_reported": 588,
+          "keys_with_false_report": 428,
+          "precision": 0.9367803837953091,
           "recall": 1.0,
-          "reported": 577,
-          "tp": 266
+          "reported": 9380,
+          "tp": 8787,
+          "truth_keys": 266,
+          "truth_keys_detected": 266
         }
       },
-      "defect_class": "numeric_semantics",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 266
+      "runs": 3
     },
     "unclamped_refund": {
-      "comparators": {
+      "class": "missing_guard",
+      "contract_keys_not_in_final_state_truth": 0,
+      "final_state_truth_keys": 120,
+      "is_defective": true,
+      "metrics": {
         "abstraction": {
           "fn": 0,
-          "fp": 430,
-          "precision": 0.21818181818181817,
+          "fp": 757,
+          "fp_aligned": 0,
+          "key_precision": 0.036395147313691506,
+          "key_recall": 1.0,
+          "keys_reported": 577,
+          "keys_with_false_report": 556,
+          "precision": 0.8426849542809642,
           "recall": 1.0,
-          "reported": 550,
-          "tp": 120
+          "reported": 4812,
+          "tp": 4055,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         },
         "contract": {
-          "fn": 0,
+          "abstained": 903,
+          "abstained_on_truth": 69,
+          "aligned": 21819,
+          "aligned_detected": 3986,
+          "aligned_truth": 3986,
+          "candidate_ahead": 0,
+          "fn": 69,
           "fp": 0,
+          "fp_aligned": 0,
+          "key_precision": 1.0,
+          "key_recall": 1.0,
+          "keys_reported": 120,
+          "keys_with_false_report": 0,
+          "lagging_observations": 0,
+          "observations": 22722,
           "precision": 1.0,
-          "recall": 1.0,
-          "reported": 120,
-          "tp": 120
+          "recall": 0.9829839704069051,
+          "reported": 3986,
+          "tp": 3986,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         },
         "naive": {
           "fn": 0,
-          "fp": 450,
-          "precision": 0.21052631578947367,
+          "fp": 814,
+          "fp_aligned": 0,
+          "key_precision": 0.036020583190394515,
+          "key_recall": 1.0,
+          "keys_reported": 583,
+          "keys_with_false_report": 562,
+          "precision": 0.8328198808790306,
           "recall": 1.0,
-          "reported": 570,
-          "tp": 120
+          "reported": 4869,
+          "tp": 4055,
+          "truth_keys": 120,
+          "truth_keys_detected": 120
         }
       },
-      "defect_class": "missing_guard",
-      "is_defective": true,
-      "lagging_keys": 0,
-      "runs": 3,
-      "truth": 120
+      "runs": 3
     }
   },
   "provenance": {
-    "git": "ebd5e461dc8d22d8c51c64ba50969d6b47ff7ba7",
-    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "004b025f6939cd022ca9543d16dff41d3a862c4a-dirty",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-09-16T02:02:37Z"
+    "utc": "2026-11-30T20:44:39Z"
   },
   "totals": {
     "abstraction": {
-      "false_alarm_ratio": 6.3169877408056045,
-      "fn": 0,
-      "fp": 7214,
-      "precision": 0.136668262326472,
-      "recall": 1.0,
-      "reported": 8356,
-      "tp": 1142,
-      "truth": 1142
+      "fn": 77,
+      "fp": 13380,
+      "fp_aligned": 0,
+      "key_precision": 0.04328905176362804,
+      "key_recall": 1.0,
+      "keys_reported": 8732,
+      "keys_with_false_report": 8354,
+      "precision": 0.7419728087937518,
+      "recall": 0.9980026976551152,
+      "reported": 51855,
+      "tp": 38475,
+      "truth_keys": 1178,
+      "truth_keys_detected": 1178
     },
     "contract": {
-      "false_alarm_ratio": 0.0,
-      "fn": 0,
+      "abstained": 15335,
+      "abstained_on_truth": 883,
+      "aligned": 325495,
+      "aligned_detected": 37669,
+      "aligned_recall": 1.0,
+      "aligned_truth": 37669,
+      "candidate_ahead": 0,
+      "fn": 883,
       "fp": 0,
+      "fp_aligned": 0,
+      "key_precision": 1.0,
+      "key_recall": 0.9864176570458404,
+      "keys_reported": 1162,
+      "keys_with_false_report": 0,
+      "lagging_observations": 1315,
+      "observations": 340830,
       "precision": 1.0,
-      "recall": 1.0,
-      "reported": 1142,
-      "tp": 1142,
-      "truth": 1142
+      "recall": 0.9770958705125544,
+      "reported": 37669,
+      "tp": 37669,
+      "truth_keys": 1178,
+      "truth_keys_detected": 1162
     },
     "naive": {
-      "false_alarm_ratio": 6.588441330998249,
-      "fn": 0,
-      "fp": 7524,
-      "precision": 0.1317793676436649,
-      "recall": 1.0,
-      "reported": 8666,
-      "tp": 1142,
-      "truth": 1142
+      "fn": 20,
+      "fp": 58040,
+      "fp_aligned": 43638,
+      "key_precision": 0.04241472172351885,
+      "key_recall": 1.0,
+      "keys_reported": 8912,
+      "keys_with_false_report": 8534,
+      "precision": 0.39899763906722446,
+      "recall": 0.9994812201701598,
+      "reported": 96572,
+      "tp": 38532,
+      "truth_keys": 1178,
+      "truth_keys_detected": 1178
     }
   },
   "workload": {
     "commands": 620,
-    "fingerprint": "efced1e8f35b2f54",
-    "horizon": 12708,
+    "fingerprint": "2949176d0d188523",
+    "gap_scales": {
+      "1": 44,
+      "2": 52,
+      "4": 53,
+      "8": 51
+    },
+    "horizon": 12923,
     "kinds": {
       "AUTHORIZE": 200,
       "CAPTURE": 240,
@@ -584,5 +1134,103 @@
       "split_capture": 20
     },
     "preexisting": 12
+  },
+  "workloads": {
+    "1": {
+      "commands": 620,
+      "fingerprint": "2949176d0d188523",
+      "gap_scales": {
+        "1": 44,
+        "2": 52,
+        "4": 53,
+        "8": 51
+      },
+      "horizon": 12923,
+      "kinds": {
+        "AUTHORIZE": 200,
+        "CAPTURE": 240,
+        "CHARGEBACK": 40,
+        "EXPIRE": 40,
+        "REFUND": 100
+      },
+      "orders": 200,
+      "patterns": {
+        "authorize_then_expire": 20,
+        "capture_then_chargeback_then_refund": 20,
+        "capture_then_expire": 20,
+        "chargeback_then_capture": 20,
+        "duplicate_commands": 20,
+        "over_refund_attempt": 20,
+        "partial_refund": 20,
+        "refund_then_refund": 20,
+        "simple_capture": 20,
+        "split_capture": 20
+      },
+      "preexisting": 12
+    },
+    "2": {
+      "commands": 620,
+      "fingerprint": "d4e65d2388310319",
+      "gap_scales": {
+        "1": 53,
+        "2": 57,
+        "4": 40,
+        "8": 50
+      },
+      "horizon": 12791,
+      "kinds": {
+        "AUTHORIZE": 200,
+        "CAPTURE": 240,
+        "CHARGEBACK": 40,
+        "EXPIRE": 40,
+        "REFUND": 100
+      },
+      "orders": 200,
+      "patterns": {
+        "authorize_then_expire": 20,
+        "capture_then_chargeback_then_refund": 20,
+        "capture_then_expire": 20,
+        "chargeback_then_capture": 20,
+        "duplicate_commands": 20,
+        "over_refund_attempt": 20,
+        "partial_refund": 20,
+        "refund_then_refund": 20,
+        "simple_capture": 20,
+        "split_capture": 20
+      },
+      "preexisting": 12
+    },
+    "3": {
+      "commands": 620,
+      "fingerprint": "176b85cdfceca719",
+      "gap_scales": {
+        "1": 57,
+        "2": 48,
+        "4": 44,
+        "8": 51
+      },
+      "horizon": 12842,
+      "kinds": {
+        "AUTHORIZE": 200,
+        "CAPTURE": 240,
+        "CHARGEBACK": 40,
+        "EXPIRE": 40,
+        "REFUND": 100
+      },
+      "orders": 200,
+      "patterns": {
+        "authorize_then_expire": 20,
+        "capture_then_chargeback_then_refund": 20,
+        "capture_then_expire": 20,
+        "chargeback_then_capture": 20,
+        "duplicate_commands": 20,
+        "over_refund_attempt": 20,
+        "partial_refund": 20,
+        "refund_then_refund": 20,
+        "simple_capture": 20,
+        "split_capture": 20
+      },
+      "preexisting": 12
+    }
   }
 }

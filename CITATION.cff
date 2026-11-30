@@ -1,24 +1,27 @@
 cff-version: 1.2.0
 message: "If you use this software or its results, please cite it as below."
-title: "ShadowMigBench: Live State and Effect Equivalence for Stateful Migrations"
+title: "ShadowMigBench: Live State and Effect Equivalence for Deterministic Dual-Write Migrations"
 abstract: >-
-  A correctness contract for dual-write shadow execution, separating a
-  candidate migration that is wrong from one that is merely behind, with a
-  corpus of eleven defective and three correct migrations of a settlement
-  ledger and an implementation against dual PostgreSQL stores.
+  A verdict contract for comparing a legacy service and its replacement while
+  both consume one ordered command log: a difference is decided only when both
+  sides' snapshots reflect the same per-key log position, read atomically with
+  state, and otherwise abstains as undetermined or lagging. Includes separate
+  intended-emission and sink-call checks, a prefix-replay oracle, an authored
+  corpus of eleven defective and three benign candidates of a settlement
+  ledger, and an SQL formulation over two schemas in one PostgreSQL instance.
 type: software
 authors:
   - family-names: Sharma
     given-names: Abhishek
     email: abhicse24@gmail.com
     orcid: "https://orcid.org/0009-0007-1103-2103"
-version: 1.0.0
-date-released: 2026-09-29
+version: "1.0.1"
+date-released: 2026-11-30
 license: MIT
 repository-code: "https://github.com/abhisheksharma2411/shadowmigbench"
 keywords:
   - software migration
   - shadow execution
+  - dual write
   - equivalence checking
   - stateful services
-  - semantic drift

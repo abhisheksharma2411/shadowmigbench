@@ -1,6 +1,12 @@
 {
-  "91.3": "Agent pass rate on small projects, reported by the cited migration benchmark. Someone else's measurement.",
-  "1980": "Modernization attempts evaluated by Reddy, Lolla and Sanku. Someone else's corpus size.",
-  "39.7": "Share of attempts showing behaviour change on problematic code, from the same cited paper.",
-  "31.7": "Share of drifting cases endorsed by the model that produced them, from the same cited paper."
+  "21": "Repositories in RepoMod-Bench, reported by that paper (arXiv:2602.22518). Someone else's measurement.",
+  "91.3": "RepoMod-Bench agent pass rate on projects under 10K lines, from its abstract.",
+  "15.3": "RepoMod-Bench agent pass rate above 50K lines, from its abstract.",
+  "1980": "Modernization calls evaluated by Reddy, Lolla and Sanku (arXiv:2605.21537), from its abstract.",
+  "60": "Size of the Python 2 snippet corpus in arXiv:2605.21537, from its abstract.",
+  "39.7": "Drift rate on semantic-trap snippets, arXiv:2605.21537 abstract.",
+  "7.0": "Drift rate on control code, arXiv:2605.21537 abstract.",
+  "31.7": "Share of drift cases endorsed by the producing model, arXiv:2605.21537 abstract.",
+  "13.2": "v1.0.0's published raw-diff precision, quoted in the 'Changes from v1.0.0' section as a historical figure.",
+  "1672": "v1.0.0's published reversed-read false alarms, quoted in the 'Changes from v1.0.0' section as a historical figure."
 }

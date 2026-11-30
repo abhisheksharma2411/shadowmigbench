@@ -1,24 +1,74 @@
-"""Run both implementations on the same commands, and compare them two ways.
+"""The comparators, and the contract's verdict rules.
 
-The harness feeds one stream of commands to the legacy ledger and to the
-candidate, and takes a comparison at intervals while the stream is still
-running. That timing is the whole difficulty. A comparison taken at an
-arbitrary instant catches the candidate mid-flight: it has not processed the
-last few commands yet, so it disagrees, and it is not wrong.
+Three state comparators are implemented so the difference between them can be
+measured rather than asserted:
 
-Two comparators are implemented so the difference between them can be measured
-rather than asserted.
+``naive_diff``        compare concrete state and report every difference.
+``abstraction_only``  compare the declared observable, honour declared
+                      nondeterministic fields, and report every difference.
+``contract_check``    as above, and decide a difference only when both sides'
+                      observables reflect the same prefix of that key's
+                      commands; otherwise abstain.
 
-``naive_diff``       what a shadow deployment does today. Compare concrete
-                     state, report every difference.
+Effect equivalence (``effect_check``) and the emission check
+(``emission_check``) are separate questions with separate inputs.
 
-``contract_check``   compare the declared observable, ignore fields the
-                     contract permits to differ, and call a difference a
-                     divergence only once it has outlived the convergence
-                     bound with no command outstanding that could resolve it.
+Correctness argument
+--------------------
+Write ``p_L(k)`` and ``p_C(k)`` for the positions recorded in the legacy and
+candidate snapshots for key ``k`` (``-1`` if no command on ``k`` has been
+applied), and ``o_L(k)``, ``o_C(k)`` for the observable rows in the same
+snapshots. The state verdict for ``k`` at instant ``t`` is:
 
-The second is the paper's proposal and the first is its baseline. Everything
-else is machinery for measuring the gap.
+* ``EQUIVALENT``    iff ``p_L(k) = p_C(k)`` and the rows agree under the
+  contract (declared fields, declared tolerances);
+* ``DIVERGENT``     iff ``p_L(k) = p_C(k)`` and they do not;
+* ``LAGGING``       iff ``p_C(k) < p_L(k)`` and ``t - a(k) > B``, where
+  ``a(k)`` is the arrival time of the oldest command on ``k`` the legacy has
+  applied and the candidate has not, and ``B`` the convergence bound;
+* ``UNDETERMINED``  iff ``p_C(k) < p_L(k)`` and ``t - a(k) <= B``, or
+  ``p_C(k) > p_L(k)``.
+
+A candidate ahead of the legacy reading is not comparable: the legacy row is
+older than the candidate's, and nothing says what the legacy will hold at the
+candidate's position. The lag age is measured from ``a(k)``, so a key that
+keeps receiving commands while the candidate is stalled ages from the first
+command it missed and is not reset by newer ones.
+
+*Assumptions.* (A1) identical ordered input, applied without gaps: both sides
+consume one log, ``seq`` is a position in it, and each side applies, for
+every key, an unbroken prefix of that key's commands, each once (enforced by
+:meth:`shadowmig.model.Replica.apply`, which refuses a command whose ``prev``
+is not the side's current position on the key); (A2) deterministic replay: an implementation's
+state is a function of its initial state and the commands applied, with no
+unmodelled side effects (background jobs, wall-clock reads, external reads);
+(A3) key locality: outside the fields declared free to differ, the
+observable row of ``k`` depends only on ``k``'s initial state and the
+commands on ``k``; (A4) atomic progress/state
+association: in each snapshot, ``p(k)`` is the position of the last command
+on ``k`` reflected in ``o(k)``; (A5) the declared abstraction and contract
+declarations are what equivalence means.
+
+*Proposition.* Under (A1)-(A5), ``DIVERGENT`` is returned for ``k`` exactly
+when ``p_L(k) = p_C(k) = p`` and the reference and the candidate, each
+replayed from its initial state over any common log prefix whose commands on
+``k`` are those with ``seq <= p``, disagree on ``k`` under the contract.
+
+*Argument.* By (A4) each row reflects the commands on ``k`` up to ``p``,
+by (A1) all of them and the same ones on both sides. By (A2) and
+(A3) each row equals the row a from-scratch replay of that prefix produces,
+whatever else either side has applied on other keys. The contract's
+comparison is then the comparison the oracle makes, so it neither invents
+nor misses a disagreement at an aligned position. Nothing is claimed when
+positions differ; those verdicts abstain.
+
+If (A4) fails -- progress and state read separately while either side
+advances -- a recorded position can describe a different row, and the
+aligned test can compare rows from different prefixes. ``experiments/
+e3_read_order.py`` constructs that case. When both sides live in one
+database, a single statement reading positions stored in the same rows as
+the state satisfies (A4); independent stores need coordinated checkpoints,
+versioned state or another common-prefix mechanism.
 """
 
 from __future__ import annotations
@@ -26,16 +76,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .model import Command, Effect, MigrationContract, Millis, Observable, Verdict
+from .model import Effect, MigrationContract, Millis, Snapshot, Verdict
 
 
 @dataclass
 class Divergence:
-    """One reported difference, with what it was about."""
+    """One reported finding, with what it was about."""
 
     at: Millis
     key: str
-    kind: str                      # state | effect | extra_effect | missing_effect
+    kind: str      # state | missing_effect | duplicate_effect | amount_mismatch
+                   # | reordered_effect | sink_call
     verdict: Verdict
     detail: dict = field(default_factory=dict)
 
@@ -54,13 +105,7 @@ class Report:
 
     @property
     def keys_reported(self) -> set[str]:
-        """Distinct business keys called divergent.
-
-        The primary unit throughout. A comparison is taken on a cadence, so one
-        wrong order is reported at every comparison until the run ends;
-        counting events would make a single defect look like hundreds and would
-        reward a comparator for being run less often.
-        """
+        """Distinct business keys with at least one DIVERGENT finding."""
         return {d.key for d in self.divergences if d.verdict is Verdict.DIVERGENT}
 
     @property
@@ -86,7 +131,6 @@ class Report:
             "divergent_events": self.n_divergent,
             "undetermined_events": self.n_undetermined,
             "lagging_events": self.n_lagging,
-            "keys_reported": sorted(self.keys_reported),
             "n_keys_reported": len(self.keys_reported),
             "n_keys_lagging": len(self.keys_lagging),
         }
@@ -95,9 +139,9 @@ class Report:
 def _flatten(value: Any) -> Any:
     """Normalise for comparison without interpreting.
 
-    Deliberately weak: it will not turn ``"12.34"`` into ``1234``, because a
-    comparator that silently reconciled representations would be doing the
-    abstraction's job and the experiment would have nothing to measure.
+    Deliberately weak: it does not turn ``"12.34"`` into ``1234``, because a
+    comparator that reconciled representations would be doing the
+    abstraction's job.
     """
     if isinstance(value, dict):
         return {k: _flatten(v) for k, v in sorted(value.items())}
@@ -109,18 +153,16 @@ def _flatten(value: Any) -> Any:
 
 
 def naive_diff(legacy, candidate, at: Millis) -> list[Divergence]:
-    """Compare concrete state, report everything that differs.
+    """Compare concrete state and report every top-level entry that differs.
 
-    This is what a shadow deployment does: dump both sides and diff. It has no
-    notion of an abstraction, so a renamed field is a difference; no notion of
-    convergence, so a candidate that is merely behind is a difference; and no
-    notion of permitted nondeterminism, so a generated identifier is a
-    difference.
+    No abstraction, no notion of progress, no permitted nondeterminism. When
+    the two concrete states share no keys (a candidate with its own storage
+    layout), every differing top-level entry is reported under its own name,
+    which is not a business key.
     """
     a, b = _flatten(legacy.concrete()), _flatten(candidate.concrete())
     if a == b:
         return []
-    keys = set()
     if isinstance(a, dict) and isinstance(b, dict):
         keys = set(a) | set(b)
     else:
@@ -130,11 +172,7 @@ def naive_diff(legacy, candidate, at: Millis) -> list[Divergence]:
         av = a.get(k) if isinstance(a, dict) else a
         bv = b.get(k) if isinstance(b, dict) else b
         if av != bv:
-            out.append(Divergence(at, str(k), "state", Verdict.DIVERGENT,
-                                  {"legacy": av, "candidate": bv}))
-    if not out and a != b:
-        out.append(Divergence(at, "<whole state>", "state", Verdict.DIVERGENT,
-                              {"note": "structures differ but share no keys"}))
+            out.append(Divergence(at, str(k), "state", Verdict.DIVERGENT))
     return out
 
 
@@ -142,141 +180,155 @@ def abstraction_only(legacy, candidate, contract: MigrationContract,
                      at: Millis) -> list[Divergence]:
     """Compare the declared observable and report every difference.
 
-    The middle comparator. It has the abstraction, so a renamed field or a
-    different status encoding is not a difference, and it has no convergence
-    rule, so a candidate that is merely behind still is. Reporting it
-    separately is what lets the evaluation say how much of the improvement
-    comes from declaring an abstraction and how much from waiting.
+    Honours the declared nondeterministic fields and tolerances, and has no
+    progress rule, so a candidate that is merely behind is still reported.
     """
+    ol, oc = legacy.observable(), candidate.observable()
     out: list[Divergence] = []
-    for key, detail in legacy.observable().diff(candidate.observable()).items():
-        fields = detail.get("fields", [])
-        comparable = [f for f in fields if contract.comparable(f)]
-        if fields and not comparable:
-            continue
-        out.append(Divergence(at, key, "state", Verdict.DIVERGENT, detail))
+    for key in sorted(ol.keys() | oc.keys()):
+        fields = contract.differing_fields(ol.values.get(key), oc.values.get(key))
+        if fields:
+            out.append(Divergence(at, key, "state", Verdict.DIVERGENT,
+                                  {"fields": fields}))
     return out
 
 
-def contract_check(
-    legacy,
-    candidate,
-    contract: MigrationContract,
-    at: Millis,
-    *,
-    outstanding: dict[str, Millis],
-) -> list[Divergence]:
-    """Compare the declared observable, and say which of three things it is.
+def classify(legacy: Snapshot, candidate: Snapshot, contract: MigrationContract,
+             at: Millis) -> dict[str, tuple[Verdict, dict]]:
+    """The state verdict for every key either snapshot knows about.
 
-    ``outstanding`` maps a business key to the instant of the most recent
-    command the legacy has applied and the candidate has not. Three cases, and
-    separating them is the whole proposal:
-
-    nothing outstanding, still different
-        The candidate has seen everything the legacy has and disagrees anyway.
-        A semantic divergence, and the only one of the three that means the
-        migration is wrong. This test, not the bound, is what keeps the check
-        sound: sweeping the bound leaves precision and recall untouched.
-
-        The caller must compute ``outstanding`` from a progress reading taken
-        *before* the state snapshot it is comparing. The other order lets
-        progress run ahead of the state it is vouching for, which would pass
-        the catch-up test on stale state and report a divergence that is not
-        one.
-
-    outstanding, inside the convergence bound
-        Undetermined. The candidate may be about to agree and the evidence
-        does not yet say otherwise.
-
-    outstanding, past the bound
-        The candidate is behind by more than it declared. A real finding, and
-        about throughput rather than semantics: the fix is capacity, not code.
+    See the module docstring for the rules and the assumptions they need.
     """
-    obs_l = legacy.observable()
-    obs_c = candidate.observable()
-    out: list[Divergence] = []
-
-    for key, detail in obs_l.diff(obs_c).items():
-        fields = detail.get("fields", [])
-        # Fields the contract says may differ are not differences.
-        comparable = [f for f in fields if contract.comparable(f)]
-        if fields and not comparable:
-            continue
-        if comparable:
-            lv, cv = detail["legacy"], detail["candidate"]
-            real = [f for f in comparable
-                    if not contract.within_tolerance(f, lv.get(f), cv.get(f))]
-            if not real:
-                continue
-            detail = {"fields": real,
-                      "legacy": {f: lv.get(f) for f in real},
-                      "candidate": {f: cv.get(f) for f in real}}
-
-        last = outstanding.get(key)
-        if last is None:
-            out.append(Divergence(at, key, "state", Verdict.DIVERGENT, detail))
-        elif (at - last) <= contract.convergence_bound:
-            out.append(Divergence(at, key, "state", Verdict.UNDETERMINED, detail))
+    ol, oc = legacy.observable(), candidate.observable()
+    keys = ol.keys() | oc.keys() | set(legacy.position) | set(candidate.position)
+    out: dict[str, tuple[Verdict, dict]] = {}
+    for key in keys:
+        pl, pc = legacy.position_of(key), candidate.position_of(key)
+        detail: dict = {"legacy_position": pl, "candidate_position": pc}
+        if pl == pc:
+            fields = contract.differing_fields(ol.values.get(key), oc.values.get(key))
+            if fields is None:
+                out[key] = (Verdict.EQUIVALENT, detail)
+            else:
+                out[key] = (Verdict.DIVERGENT, {**detail, "fields": fields})
+        elif pc > pl:
+            out[key] = (Verdict.UNDETERMINED, {**detail, "candidate_ahead": True})
         else:
-            detail = {**detail, "behind_by": at - last}
-            out.append(Divergence(at, key, "state", Verdict.LAGGING, detail))
+            oldest = legacy.oldest_after(key, pc)
+            age = at - oldest if oldest is not None else 0
+            detail["behind_for"] = age
+            # For comparison only: the age v1.0.0 used, measured from the
+            # newest unapplied command, which restarts with every new command.
+            arr = legacy.arrivals.get(key, ())
+            detail["since_newest"] = at - arr[-1][1] if arr else 0
+            verdict = (Verdict.LAGGING if age > contract.convergence_bound
+                       else Verdict.UNDETERMINED)
+            out[key] = (verdict, detail)
     return out
 
 
-def effect_check(
-    legacy_effects: list[Effect],
-    candidate_effects: list[Effect],
-    contract: MigrationContract,
-    at: Millis,
-) -> list[Divergence]:
-    """Compare what each side did to the outside world.
+def contract_check(legacy: Snapshot, candidate: Snapshot,
+                   contract: MigrationContract, at: Millis) -> list[Divergence]:
+    """Every key whose verdict is not EQUIVALENT, as findings."""
+    return [Divergence(at, key, "state", verdict, detail)
+            for key, (verdict, detail) in sorted(
+                classify(legacy, candidate, contract, at).items())
+            if verdict is not Verdict.EQUIVALENT]
 
-    Two questions, and the first is the one a shadow deployment must never get
-    wrong. A candidate running in shadow is not permitted to emit at all: if it
-    does, the migration is charging customers twice for the duration of the
-    rollout, whatever its state says. The second question is whether the
-    effects it *would* have emitted match, compared on operation identity in
-    the sense of T8 rather than byte for byte.
+
+def effect_check(legacy_effects: list[Effect], candidate_effects: list[Effect],
+                 contract: MigrationContract, at: Millis) -> list[Divergence]:
+    """Compare the simulated outward emissions each side intended.
+
+    Emissions are matched on operation identity (type, business key,
+    operation reference). For each identity the number of emissions must
+    match -- fewer is a missing emission; more is a duplicate if the legacy
+    also emitted that operation and an extra emission if it did not -- and,
+    where the numbers match, so must the amounts. Order is compared, per key,
+    only if the contract makes it part of the specification and the key has
+    no other finding.
     """
-    out: list[Divergence] = []
-    if candidate_effects and not contract.candidate_may_emit:
-        for e in candidate_effects:
-            out.append(Divergence(at, e.key, "extra_effect", Verdict.DIVERGENT,
-                                  {"emitted_in_shadow": e.as_dict()}))
+    def bag(effects):
+        out: dict[tuple, list[int]] = {}
+        for e in effects:
+            out.setdefault(e.identity, []).append(e.amount)
         return out
 
-    def bag(effects):
-        counts: dict[tuple, int] = {}
-        for e in effects:
-            counts[e.identity] = counts.get(e.identity, 0) + 1
-        return counts
-
     a, b = bag(legacy_effects), bag(candidate_effects)
-    for identity in sorted(set(a) | set(b), key=str):
-        na, nb = a.get(identity, 0), b.get(identity, 0)
-        if na == nb:
-            continue
-        kind = "missing_effect" if nb < na else "extra_effect"
-        out.append(Divergence(at, identity[1], kind, Verdict.DIVERGENT,
-                              {"identity": list(identity), "legacy": na, "candidate": nb}))
+    out: list[Divergence] = []
+    for identity in sorted(set(a) | set(b)):
+        la, ca = a.get(identity, []), b.get(identity, [])
+        info = {"identity": list(identity), "legacy": sorted(la), "candidate": sorted(ca)}
+        if len(ca) < len(la):
+            out.append(Divergence(at, identity[1], "missing_effect",
+                                  Verdict.DIVERGENT, info))
+        elif len(ca) > len(la):
+            kind = "duplicate_effect" if la else "extra_effect"
+            out.append(Divergence(at, identity[1], kind, Verdict.DIVERGENT, info))
+        elif sorted(la) != sorted(ca):
+            out.append(Divergence(at, identity[1], "amount_mismatch",
+                                  Verdict.DIVERGENT, info))
+
+    if contract.effect_order_matters:
+        def seqs(effects):
+            s: dict[str, list[tuple]] = {}
+            for e in effects:
+                s.setdefault(e.key, []).append(e.identity)
+            return s
+        sa, sb = seqs(legacy_effects), seqs(candidate_effects)
+        flagged = {d.key for d in out}
+        for key in sorted((set(sa) | set(sb)) - flagged):
+            if sa.get(key, []) != sb.get(key, []):
+                out.append(Divergence(at, key, "reordered_effect", Verdict.DIVERGENT,
+                                      {"legacy": sa.get(key, []),
+                                       "candidate": sb.get(key, [])}))
     return out
+
+
+def aligned_effect_check(legacy: Snapshot, candidate: Snapshot,
+                         contract: MigrationContract, at: Millis) -> set[str]:
+    """Keys at aligned positions whose intended emissions differ.
+
+    The same rule as the state verdict: emissions on a key are compared only
+    when both snapshots are at the same position on it, so both have applied
+    exactly the same commands there and should have intended the same
+    emissions.
+    """
+    keys = set(legacy.position) | set(candidate.position)
+    out = set()
+    for key in keys:
+        if legacy.position_of(key) != candidate.position_of(key):
+            continue
+        if effect_check(list(legacy.effects.get(key, ())),
+                        list(candidate.effects.get(key, ())), contract, at):
+            out.add(key)
+    return out
+
+
+def emission_check(sink_calls: list[Effect], contract: MigrationContract,
+                   at: Millis) -> list[Divergence]:
+    """Did the candidate reach a sink it was not permitted to reach?
+
+    In a shadow deployment the candidate's outward calls are stubbed. A call
+    recorded by an unstubbed sink is a defect whatever the state comparison
+    says: connected to a real provider it would have produced a duplicate
+    provider call.
+    """
+    if contract.candidate_may_emit:
+        return []
+    return [Divergence(e.at, e.key, "sink_call", Verdict.DIVERGENT,
+                       {"recorded_sink_call": e.as_dict()})
+            for e in sink_calls]
 
 
 def aggregate_drift(legacy, candidate, contract: MigrationContract) -> dict:
     """Sum the signed per-key differences on every field with a tolerance.
 
-    A tolerance is an allowance made one comparison at a time, and it is the
-    only part of a migration contract with no aggregate counterpart. A
-    candidate short by exactly the tolerance on every order is inside the
-    allowance at every comparison and short by the tolerance times the order
-    count in total, which the per-record check cannot see because it never
-    adds anything up.
-
-    The signed sum is what distinguishes the two cases a tolerance is meant to
-    permit. Genuine rounding differences go both ways and cancel, so the sum
-    stays near zero while the absolute deviation grows. A systematic shave goes
-    one way and the sum grows with the order count. Reporting both means the
-    check does not fire on the case the tolerance exists for.
+    A tolerance is an allowance made one comparison at a time. A candidate
+    short by exactly the tolerance on every order is inside the allowance at
+    every comparison and short by the tolerance times the order count in
+    total. The signed sum separates that from rounding that goes both ways
+    and cancels; the absolute deviation is reported beside it.
     """
     obs_l, obs_c = legacy.observable(), candidate.observable()
     fields = sorted(contract.tolerances)

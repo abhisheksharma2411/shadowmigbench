@@ -1,0 +1,36 @@
+{
+  "members": [
+    "fig1_comparators.pdf",
+    "fig2_bound.pdf",
+    "fig3_coverage.pdf",
+    "fig4_manifest.pdf",
+    "numbers.tex",
+    "shadowmig.tex",
+    "tab_comparators.tex",
+    "tab_corpus.tex",
+    "tab_oracle.tex",
+    "tab_overhead.tex",
+    "tab_readorder.tex",
+    "tab_tolerance.tex",
+    "tab_volume.tex"
+  ],
+  "pages": 8,
+  "log_counts": {
+    "overfull hbox": 0,
+    "overfull vbox": 0,
+    "undefined citation": 0,
+    "undefined reference": 0,
+    "undefined references": 0,
+    "missing file": 0,
+    "LaTeX error": 0,
+    "TeX error": 0,
+    "balance warning": 0,
+    "rerun needed": 0,
+    "LaTeX warning": 0,
+    "underfull hbox": 0,
+    "underfull vbox": 0
+  },
+  "failures": [],
+  "abstract_chars": 1779,
+  "abstract_ascii": true
+}

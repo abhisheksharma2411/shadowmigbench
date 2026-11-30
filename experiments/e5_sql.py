@@ -1,14 +1,13 @@
-"""E5 -- the contract as a query, checked against the reference implementation.
+"""E5 -- the contract as a query, checked against the Python rules.
 
-The comparison a shadow rollout needs is a query over two schemas, and stating
-it as one is both how an operator would run it and a way of checking the
-implementation. Every verdict from the Python checker is compared against the
-SQL for the same instant.
+At several instants in each run both sides are snapshotted (state and per-key
+positions together), the snapshots are loaded into the two schemas of one
+PostgreSQL 16.4 instance, and the verdict of the SQL query for every
+non-equivalent key is compared with the Python verdict for the same
+snapshots. The abstraction-only query is compared the same way.
 
-Doing it in the database also settles the read-ordering question E3 is about:
-one statement sees one snapshot, so progress and state cannot disagree. An
-application comparing the two sides has to order its reads carefully; a query
-does not.
+This checks that the SQL states the same rules. It does not test concurrent
+writers: the tables are loaded from snapshots that are already consistent.
 
 If PostgreSQL is not reachable the experiment records that and exits rather
 than reporting a parity figure it did not measure.
@@ -16,12 +15,12 @@ than reporting a parity figure it did not measure.
 
 from __future__ import annotations
 
-from _common import write
+from _common import ledger_contract, write
 
 from shadowmig.candidates import ALL
-from shadowmig.model import MigrationContract
-from shadowmig.runner import DEFAULT_LAG, SLOW_LAG
-from shadowmig.service import Account, LegacyLedger
+from shadowmig.model import Replica
+from shadowmig.runner import DEFAULT_LAG, SLOW_LAG, seed
+from shadowmig.service import LegacyLedger
 from shadowmig.shadow import abstraction_only, contract_check
 from shadowmig.stores import DualStore
 from shadowmig.workload import build_workload
@@ -37,77 +36,69 @@ def main() -> None:
     store = DualStore()
     if not store.available():
         write("e5_sql.json", {"status": "skipped",
-                              "reason": "no PostgreSQL reachable; run `docker compose up -d`"})
+                              "reason": "no PostgreSQL reachable; run `make up`"})
         return
 
-    ct = MigrationContract("ledger-v2", convergence_bound=BOUND,
-                           nondeterministic_fields=frozenset({"internal_id"}),
-                           candidate_may_emit=True)
+    ct = ledger_contract(BOUND)
     compared = agreed = 0
     abs_compared = abs_agreed = 0
+    by_verdict: dict[str, int] = {}
     mismatches = []
 
-    for seed in SEEDS:
-        w = build_workload(n_orders=N_ORDERS, seed=seed)
+    for seed_ in SEEDS:
+        w = build_workload(n_orders=N_ORDERS, seed=seed_)
         for cls in (LegacyLedger,) + ALL:
+            lag = SLOW_LAG if cls.name == "slow_but_correct" else DEFAULT_LAG
             for frac in FRACTIONS:
                 now = int(w.horizon * frac)
-                lag = SLOW_LAG if cls.name == "slow_but_correct" else DEFAULT_LAG
-                legacy, candidate = LegacyLedger(), cls()
-                for order, values in w.preexisting.items():
-                    legacy.accounts[order] = Account(order=order, **values)
-                    if cls.__name__ != "MissingInitialState":
-                        candidate.accounts[order] = Account(order=order, **values)
-
-                applied = []
-                outstanding: dict[str, int] = {}
+                li, ci = LegacyLedger(), cls(shadow=True)
+                seed(li, w.preexisting)
+                seed(ci, w.preexisting)
+                legacy, candidate = Replica(li), Replica(ci)
                 for c in w.commands:
                     if c.at <= now:
                         legacy.apply(c)
-                        applied.append(("legacy", c.key, c.seq, c.at))
-                        outstanding[c.key] = c.at
-                for c in w.commands:
                     if c.at + lag <= now:
-                        candidate.apply(c)
-                        applied.append(("candidate", c.key, c.seq, c.at))
-                        if outstanding.get(c.key) == c.at:
-                            outstanding.pop(c.key, None)
+                        candidate.apply(c, arrived=c.at)
+                snap_l, snap_c = legacy.snapshot(now), candidate.snapshot(now)
 
                 py = {d.key: d.verdict.value
-                      for d in contract_check(legacy, candidate, ct, now,
-                                              outstanding=outstanding)}
+                      for d in contract_check(snap_l, snap_c, ct, now)}
                 store.reset()
-                store.load(legacy, candidate, applied, now)
+                store.load(snap_l, snap_c)
                 sql = store.contract(now=now, bound=BOUND)
 
                 for key in set(py) | set(sql):
                     compared += 1
                     if py.get(key) == sql.get(key):
                         agreed += 1
+                        by_verdict[py[key]] = by_verdict.get(py[key], 0) + 1
                     else:
-                        mismatches.append({"candidate": cls.name, "seed": seed,
+                        mismatches.append({"candidate": cls.name, "seed": seed_,
                                            "fraction": frac, "key": key,
                                            "python": py.get(key), "sql": sql.get(key)})
 
-                py_abs = {d.key for d in abstraction_only(legacy, candidate, ct, now)}
+                py_abs = {d.key for d in abstraction_only(snap_l, snap_c, ct, now)}
                 sql_abs = set(store.abstraction_only())
                 abs_compared += len(py_abs | sql_abs)
                 abs_agreed += len(py_abs & sql_abs)
 
     write("e5_sql.json", {
         "status": "ok",
-        "engine": "postgres:16.4-alpine",
-        "config": {"seeds": SEEDS, "n_orders": N_ORDERS, "bound": BOUND,
-                   "fractions": FRACTIONS},
+        "engine": "postgres:16.4-alpine, two schemas in one instance",
+        "config": {"seeds": list(SEEDS), "n_orders": N_ORDERS, "bound": BOUND,
+                   "fractions": list(FRACTIONS)},
         "contract_parity": {
             "compared": compared, "agreed": agreed,
             "agreement": agreed / compared if compared else 0.0,
+            "agreed_by_verdict": dict(sorted(by_verdict.items())),
         },
         "abstraction_parity": {
             "compared": abs_compared, "agreed": abs_agreed,
             "agreement": abs_agreed / abs_compared if abs_compared else 0.0,
         },
         "mismatches": mismatches[:40],
+        "n_mismatches": len(mismatches),
     })
 
 

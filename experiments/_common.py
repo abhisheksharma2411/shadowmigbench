@@ -17,7 +17,6 @@ FIGURES = ROOT / "figures"
 sys.path.insert(0, str(SRC))
 
 
-
 #: Paths that are outputs of a run rather than inputs to it. A run writes its
 #: own results, and on the second experiment of a batch the first one's output
 #: would otherwise make the tree look dirty and mark every later result as
@@ -67,3 +66,22 @@ def write(name: str, payload: dict) -> Path:
 
 def load(name: str) -> dict:
     return json.loads((RESULTS / name).read_text())
+
+
+def ledger_contract(bound: int = 400, **overrides):
+    """The migration contract every experiment uses unless it varies a field.
+
+    Shadow semantics: the candidate may not reach a sink. ``internal_id`` is
+    the one field the specification lets the two sides differ on.
+    """
+    from shadowmig.model import MigrationContract
+
+    kw = dict(name="ledger-v2", convergence_bound=bound,
+              nondeterministic_fields=frozenset({"internal_id"}),
+              candidate_may_emit=False)
+    kw.update(overrides)
+    return MigrationContract(**kw)
+
+
+def ratio(a: int, b: int) -> float:
+    return a / b if b else 1.0
