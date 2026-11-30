@@ -21,8 +21,9 @@
   deduplication, or services whose rows depend on other keys.
 - SQL tolerances (the query compares the seven fields exactly) or the
   transactional write path (tables are loaded from snapshots).
-- Cost advantage: with snapshot copies the contract costs 1.18 times the raw
-  diff on one machine.
+- A cost advantage: E7 timings are from one machine, and counting the
+  snapshot copies the contract compares removes the advantage v1.0.0
+  reported.
 - Anything about model-generated migrations.
 - Field prevalence: shares of orders affected are properties of our patterns.
 

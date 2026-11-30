@@ -72,7 +72,7 @@ check: test verify arxiv check-paper ## every gate on the current results, witho
 # The container is stopped whether or not the run succeeds.
 reproduce: ## clean room end to end: preflight, E1-E9 on PostgreSQL, paper, archive, every gate
 	@status=0; \
-	$(MAKE) preflight distclean setup up experiments test verify arxiv check-paper || status=$$?; \
+	$(MAKE) preflight distclean setup up experiments test arxiv verify check-paper || status=$$?; \
 	$(MAKE) down >/dev/null 2>&1 || docker compose down; \
 	if [ $$status -eq 0 ]; then echo; echo "reproduction complete; PostgreSQL stopped"; \
 	else echo; echo "reproduction FAILED (exit $$status); PostgreSQL stopped"; fi; \

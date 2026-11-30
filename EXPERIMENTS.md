@@ -89,9 +89,10 @@ exhibit both cases.
   candidate was behind.
 - The probe's detection rate is 45.7% of its truth keys.
 - The emission check reports one defect, which we wrote.
-- The contract's comparison costs 0.80 times the raw diff at 20,000 orders on
-  this machine; counting the snapshot copies it compares, 1.18 times. It is
-  not cheaper than the raw diff, contrary to v1.0.0.
+- v1.0.0 reported the contract's cost against the raw diff without the
+  snapshot copies the contract compares. E7 now reports the ratio with and
+  without them (Table V; `results/e7_overhead.json`); on the development
+  machine counting the copies took it from below 1 to above 1.
 - Separate state-then-progress reads hide real divergences too: 34 false
   equivalent verdicts on defective candidates at a 50-tick gap (atomic: 0).
 - A fixed aggregate bound misses a 100-order period (the shave equals the

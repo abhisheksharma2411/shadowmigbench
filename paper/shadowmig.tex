@@ -6,7 +6,7 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{microtype}
-\usepackage{balance}
+\usepackage{flushend}
 
 \input{numbers}
 \newtheorem{proposition}{Proposition}
@@ -542,8 +542,8 @@ A comparison reads state, so its cost grows with the number of keys
 (Table~\ref{tab:overhead}). At \OverheadOrders{} orders the contract's comparison takes about
 \ConMsBig\,ms and the raw diff about \NaiveMsBig\,ms, a ratio of \ConVsNaive.
 The contract compares snapshots; copying both sides' state and positions adds
-about \SnapMsBig\,ms, which brings the ratio to \ConSnapVsNaive, so the
-contract is not cheaper than the raw diff once its snapshots are counted.
+about \SnapMsBig\,ms, which brings the ratio to \ConSnapVsNaive; v1.0.0
+reported only the first ratio.
 Running the candidate beside the legacy costs about \ReplayRatio{} times the
 legacy alone over \ReplayCommands{} commands. In the database, the contract
 query on \SqlOrders{} orders takes about \SqlConMs\,ms. These timings are from
@@ -714,7 +714,6 @@ X.~Li, N.~Ben-Israel, Y.~Raz, B.~Ahmed, D.~Serebro, and A.~Raux,
 ``RepoMod-Bench: A benchmark for code repository modernization via
 implementation-agnostic testing,'' arXiv:2602.22518, Feb.~2026.
 
-\balance
 \bibitem{scarf}
 A.~Pavuluri, B.~McGinn, A.~Saxena, G.~Safta, S.~Tamilselvam, R.~Pavuluri,
 M.~Merler, B.~Ray, and R.~Krishna, ``ScarfBench: A benchmark for
