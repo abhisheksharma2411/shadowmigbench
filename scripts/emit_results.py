@@ -171,7 +171,7 @@ def numbers() -> dict[str, str]:
               "SnapMsBig": f"{big7['snapshot_ms']:.0f}",
               "ConSnapVsNaive": f"{e7['headline']['contract_with_snapshots_vs_naive_at_20k']:.2f}",
               "ReplayCommands": n(e7["replay_cost"]["commands"]),
-              "ReplayRatio": f"{e7['replay_cost']['both_ms'] / e7['replay_cost']['legacy_only_ms']:.1f}"})
+              "ReplayRatio": f"{e7['replay_cost']['both_vs_legacy_only']['median']:.1f}"})
     if e7.get("sql_cost"):
         m.update({"SqlConMs": f"{e7['sql_cost']['contract_sql_ms']:.0f}",
                   "SqlOrders": n(e7["sql_cost"]["orders"])})

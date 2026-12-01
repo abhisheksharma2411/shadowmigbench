@@ -4,12 +4,21 @@ Three costs: running the candidate at all, taking a comparison in process,
 and taking it as a query. Comparison cost scales with the number of keys,
 because a comparison reads state rather than replaying history.
 
-Timings are from one machine. The claim checker asserts ordering and shape,
-not milliseconds.
+Method: every quantity is measured ``REPEATS`` times, and the functions being
+compared are interleaved within each repetition (in a rotating order), so a
+burst of host contention hits all of them rather than one. A result records
+every sample, the median and the interquartile range, and each ratio is the
+median of the per-repetition (paired) ratios.
+
+Timings are measurements from one machine and move with its load. The release
+gate checks that every expected measurement exists and is finite and positive;
+it does not turn an ordering or a growth pattern into an invariant, because
+contention on a shared host can reverse either.
 """
 
 from __future__ import annotations
 
+import statistics
 import time
 
 from _common import ledger_contract, write
@@ -22,7 +31,8 @@ from shadowmig.stores import DualStore
 from shadowmig.workload import build_workload
 
 SIZES = (200, 1_000, 5_000, 20_000)
-REPEATS = 5
+REPEATS = 7
+SQL_REPEATS = 5
 BOUND = 400
 
 
@@ -47,13 +57,26 @@ def _replicas(n: int):
     return legacy, candidate
 
 
-def _time(fn, repeats: int = REPEATS) -> float:
-    best = float("inf")
-    for _ in range(repeats):
-        t0 = time.perf_counter()
-        fn()
-        best = min(best, time.perf_counter() - t0)
-    return best * 1000.0
+def _summary(samples: list[float]) -> dict:
+    q1, _, q3 = statistics.quantiles(samples, n=4, method="inclusive")
+    return {"median": statistics.median(samples), "q1": q1, "q3": q3,
+            "min": min(samples), "max": max(samples), "samples": samples}
+
+
+def _interleaved(fns: dict, repeats: int = REPEATS) -> dict[str, list[float]]:
+    """Milliseconds per call for each function, interleaved in a rotating order."""
+    names = list(fns)
+    samples: dict[str, list[float]] = {k: [] for k in names}
+    for i in range(repeats):
+        for name in names[i % len(names):] + names[:i % len(names)]:
+            t0 = time.perf_counter()
+            fns[name]()
+            samples[name].append((time.perf_counter() - t0) * 1000.0)
+    return samples
+
+
+def _paired_ratio(num: list[float], den: list[float]) -> dict:
+    return _summary([a / b for a, b in zip(num, den)])
 
 
 def main() -> None:
@@ -62,16 +85,24 @@ def main() -> None:
     for n in SIZES:
         legacy, candidate = _replicas(n)
         sl, sc = legacy.snapshot(10_000), candidate.snapshot(10_000)
-        rows.append({
-            "orders": n,
-            "naive_ms": _time(lambda: naive_diff(legacy, candidate, 10_000)),
-            "abstraction_ms": _time(lambda: abstraction_only(sl, sc, ct, 10_000)),
-            "contract_ms": _time(lambda: contract_check(sl, sc, ct, 10_000)),
-            "snapshot_ms": _time(lambda: (legacy.snapshot(10_000),
-                                          candidate.snapshot(10_000))),
-            "divergent_keys": sum(1 for d in contract_check(sl, sc, ct, 10_000)
-                                  if d.verdict.value == "divergent"),
+        s = _interleaved({
+            "naive": lambda: naive_diff(legacy, candidate, 10_000),
+            "abstraction": lambda: abstraction_only(sl, sc, ct, 10_000),
+            "contract": lambda: contract_check(sl, sc, ct, 10_000),
+            "snapshot": lambda: (legacy.snapshot(10_000), candidate.snapshot(10_000)),
         })
+        row = {"orders": n}
+        for name, xs in s.items():
+            summ = _summary(xs)
+            row[f"{name}_ms"] = summ["median"]
+            row[f"{name}_ms_iqr"] = [summ["q1"], summ["q3"]]
+            row[f"{name}_ms_samples"] = xs
+        row["contract_vs_naive"] = _paired_ratio(s["contract"], s["naive"])
+        row["contract_with_snapshots_vs_naive"] = _paired_ratio(
+            [c + p for c, p in zip(s["contract"], s["snapshot"])], s["naive"])
+        row["divergent_keys"] = sum(1 for d in contract_check(sl, sc, ct, 10_000)
+                                    if d.verdict.value == "divergent")
+        rows.append(row)
 
     w = build_workload(n_orders=500, seed=1)
 
@@ -86,8 +117,12 @@ def main() -> None:
             led.apply(c)
             cand.apply(c)
 
-    legacy_only = _time(replay_legacy, repeats=REPEATS)
-    both = _time(replay_both, repeats=REPEATS)
+    rs = _interleaved({"legacy_only": replay_legacy, "both": replay_both})
+    replay = {"commands": len(w.commands),
+              "legacy_only_ms": statistics.median(rs["legacy_only"]),
+              "both_ms": statistics.median(rs["both"]),
+              "legacy_only_ms_samples": rs["legacy_only"], "both_ms_samples": rs["both"],
+              "both_vs_legacy_only": _paired_ratio(rs["both"], rs["legacy_only"])}
 
     sql_row = None
     store = DualStore()
@@ -95,30 +130,30 @@ def main() -> None:
         legacy, candidate = _replicas(5_000)
         store.reset()
         store.load(legacy.snapshot(10_000), candidate.snapshot(10_000))
-        sql_row = {
-            "orders": 5_000,
-            "contract_sql_ms": _time(lambda: store.contract(now=10_000, bound=BOUND),
-                                     repeats=3),
-            "abstraction_sql_ms": _time(store.abstraction_only, repeats=3),
-        }
+        qs = _interleaved({"contract_sql": lambda: store.contract(now=10_000, bound=BOUND),
+                           "abstraction_sql": store.abstraction_only},
+                          repeats=SQL_REPEATS)
+        sql_row = {"orders": 5_000, "repeats": SQL_REPEATS}
+        for name, xs in qs.items():
+            sql_row[f"{name}_ms"] = statistics.median(xs)
+            sql_row[f"{name}_ms_samples"] = xs
 
     biggest = rows[-1]
     write("e7_overhead.json", {
-        "config": {"sizes": list(SIZES), "repeats": REPEATS,
-                   "note": "best of N, single core, one machine"},
+        "config": {"sizes": list(SIZES), "repeats": REPEATS, "sql_repeats": SQL_REPEATS,
+                   "statistic": "median of interleaved repetitions; ratios are "
+                                "medians of per-repetition paired ratios",
+                   "note": "single core, one machine; timings move with host load"},
         "comparison_cost": rows,
-        "replay_cost": {"commands": len(w.commands),
-                        "legacy_only_ms": legacy_only, "both_ms": both},
+        "replay_cost": replay,
         "sql_cost": sql_row,
         "headline": {
             "contract_ms_at_20k_orders": biggest["contract_ms"],
-            "contract_vs_naive_at_20k": (biggest["contract_ms"] / biggest["naive_ms"]
-                                         if biggest["naive_ms"] else None),
             # The contract compares snapshots; the raw diff reads live state.
             # Counting the snapshot copies is the fair comparison.
-            "contract_with_snapshots_vs_naive_at_20k": (
-                (biggest["contract_ms"] + biggest["snapshot_ms"]) / biggest["naive_ms"]
-                if biggest["naive_ms"] else None),
+            "contract_vs_naive_at_20k": biggest["contract_vs_naive"]["median"],
+            "contract_with_snapshots_vs_naive_at_20k":
+                biggest["contract_with_snapshots_vs_naive"]["median"],
         },
     })
 

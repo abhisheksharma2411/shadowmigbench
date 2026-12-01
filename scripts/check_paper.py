@@ -12,9 +12,14 @@ Fails when:
 * the abstract file is not what the paper's abstract generates, is not ASCII,
   or is longer than arXiv's 1,920 characters;
 * the metadata names an External DOI, a report number or a journal reference,
-  or the wrong categories;
+  a primary category other than cs.SE, or any requested cross-list;
 * any of the paper, metadata, README or CITATION.cff carries a placeholder or
-  forthcoming-style language, or disagrees about the release version.
+  forthcoming-style language, or disagrees about the release version;
+* anything claims the release before it exists: the paper or COMMENTS saying
+  "release v<VERSION>", or CITATION.cff carrying a ``date-released``, while
+  the ``v<VERSION>`` tag is missing or does not point at HEAD; or, in the
+  documentation, "release v<VERSION>" without "prepared" in front of it. Once
+  the tag points at HEAD, the paper, COMMENTS and CITATION.cff must say so.
 
 Each was a defect in v1.0.0 or in a sibling paper's release, and none shows in
 a passing test suite.
@@ -31,16 +36,22 @@ import subprocess
 import sys
 from pathlib import Path
 
+import release
+
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
-VERSION = "1.0.1"
+VERSION = release.VERSION
 PRIMARY = "cs.SE"
-CROSS = ["cs.DB"]
+#: No cross-list is requested; moderators may add one independently.
+NO_CROSS = ("", "(none)", "(blank)")
+#: Documentation that must not call the prepared version released.
+RELEASE_DOCS = ("README.md", "REVIEW.md", "BLOCKERS.md", "EXPERIMENTS.md", "NOVELTY.md",
+                "ASSUMPTIONS.md", "CHANGELOG.md", "CITATION.cff")
 ABSTRACT_LIMIT = 1800
 STALE = re.compile(r"PLACEHOLDER|forthcoming|in preparation|under review|"
                    r"to be minted|once minted|zenodo\.X+|\bTODO\b|\bTBD\b|\bXXX\b", re.I)
-#: No DOI has been minted for v1.0.1, so nothing may claim one or say the
-#: artifact is archived.
+#: No DOI has been minted for the prepared release, so nothing may claim one or
+#: say the artifact is archived.
 NO_DOI = re.compile(r"10\.5281/zenodo|\barchived\b|\bZenodo\b", re.I)
 
 
@@ -72,6 +83,43 @@ def metadata() -> dict[str, str]:
         elif key:
             fields[key] = (fields[key] + " " + line.strip()).strip()
     return fields
+
+
+def release_problems(tex: str, comments: str, cff: str) -> list[str]:
+    """A release may be claimed only when its tag exists and points at HEAD."""
+    out = []
+    tagged, head = release.tag_state(ROOT)
+    released = tagged is not None and tagged == head
+    says = re.compile(rf"release\s+v{re.escape(VERSION)}\b", re.I)
+    claims = {"the paper": bool(says.search(tex)), "arXiv COMMENTS": bool(says.search(comments)),
+              "CITATION.cff date-released": bool(re.search(r"^date-released:", cff, re.M))}
+    if not released:
+        where = ("does not exist" if tagged is None
+                 else f"points to {tagged[:12]}, not HEAD {(head or '?')[:12]}")
+        for name, claimed in claims.items():
+            if claimed:
+                out.append(f"{name} claims release v{VERSION}, but tag v{VERSION} {where}")
+        doc = re.compile(rf"(\w+\s+)?release\s+\**v{re.escape(VERSION)}\b|"
+                         rf"v{re.escape(VERSION)}\**\s+(is|was|has been)\s+"
+                         rf"(released|published|tagged)", re.I)
+        for rel in RELEASE_DOCS:
+            path = ROOT / rel
+            if not path.exists():
+                continue
+            for i, line in enumerate(path.read_text().splitlines(), 1):
+                for m in doc.finditer(line):
+                    if (m.group(1) or "").strip().lower() != "prepared":
+                        out.append(f"{rel}:{i}: calls v{VERSION} released before the tag "
+                                   f"exists: {line.strip()[:80]}")
+        if not re.search(rf"prepared release \**v{re.escape(VERSION)}",
+                         (ROOT / "README.md").read_text(), re.I):
+            out.append(f"README does not describe v{VERSION} as the prepared release")
+    else:
+        for name, claimed in claims.items():
+            if not claimed:
+                out.append(f"tag v{VERSION} points at HEAD but {name} does not record the "
+                           f"release: run scripts/finalize_release.py")
+    return out
 
 
 def main() -> int:
@@ -112,15 +160,14 @@ def main() -> int:
                             f"the PDF and source give {(pages, figures, tables)}")
     if md.get("PRIMARY CLASS") != PRIMARY:
         problems.append(f"primary class {md.get('PRIMARY CLASS')!r} != {PRIMARY}")
-    if [c.strip() for c in md.get("CROSS-LIST", "").split(",")] != CROSS:
-        problems.append(f"cross-lists {md.get('CROSS-LIST')!r} != {CROSS}")
+    if md.get("CROSS-LIST", "") not in NO_CROSS:
+        problems.append(f"a cross-list is requested ({md.get('CROSS-LIST')!r}); "
+                        f"submit under {PRIMARY} only")
     for blank in ("EXTERNAL DOI", "REPORT NUMBER", "JOURNAL REFERENCE"):
         if blank not in md:
             problems.append(f"metadata has no {blank} field")
         elif md[blank] not in ("(blank)", ""):
             problems.append(f"{blank} must be blank; it says {md[blank]!r}")
-    if f"v{VERSION}" not in md.get("COMMENTS", ""):
-        problems.append(f"COMMENTS does not name release v{VERSION}")
 
     abstract = (PAPER / "arxiv_abstract.txt").read_text().strip()
     if abstract != mk._abstract("shadowmig"):
@@ -166,10 +213,9 @@ def main() -> int:
     cff = (ROOT / "CITATION.cff").read_text()
     if not re.search(rf"^version:\s*\"?{re.escape(VERSION)}\"?\s*$", cff, re.M):
         problems.append(f"CITATION.cff version is not {VERSION}")
-    if f"v{VERSION}" not in (PAPER / "shadowmig.tex").read_text():
-        problems.append(f"the paper's artifact statement does not name v{VERSION}")
     if f"v{VERSION}" not in (ROOT / "README.md").read_text():
         problems.append(f"README does not name v{VERSION}")
+    problems += release_problems(tex, md.get("COMMENTS", ""), cff)
 
     print(f"paper: {pages} pages, {figures} figures, {tables} tables; "
           f"abstract {len(abstract)} chars, {'ASCII' if abstract.isascii() else 'not ASCII'}")

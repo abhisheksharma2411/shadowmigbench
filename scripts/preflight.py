@@ -35,7 +35,7 @@ def main() -> int:
         ("git", "provenance of every result", "install git"),
         ("docker", "the PostgreSQL 16.4 container for E5 and E7",
          "install Docker Desktop or the docker engine"),
-        ("pdflatex", "building the paper", "install TeX Live (IEEEtran, balance, microtype)"),
+        ("pdflatex", "building the paper", "install TeX Live (IEEEtran, microtype, booktabs)"),
         ("latexmk", "building the paper", "install latexmk (part of TeX Live)"),
         ("kpsewhich", "locating LaTeX packages", "part of TeX Live"),
         ("pdfinfo", "page counts for the paper gate", "install poppler (poppler-utils)"),
@@ -59,7 +59,7 @@ def main() -> int:
                             "free it, or set SHADOWMIG_DSN and change docker-compose.yml.")
 
     if shutil.which("kpsewhich"):
-        for sty in ("IEEEtran.cls", "balance.sty", "microtype.sty", "booktabs.sty"):
+        for sty in ("IEEEtran.cls", "microtype.sty", "booktabs.sty"):
             rc, out = run(["kpsewhich", sty])
             if rc != 0 or not out:
                 problems.append(f"LaTeX file {sty} not found: install it with tlmgr or your "

@@ -80,8 +80,10 @@ question is what a per-record tolerance hides in the totals.
 each other. The SQL experiments load tables from in-process snapshots; the query
 is checked against the Python rules, not against concurrent writers.
 
-**Timings are from one machine.** The claim checker asserts ordering and growth,
-not milliseconds.
+**Timings are from one machine.** Each is the median of interleaved
+repetitions; the release gate checks that every measurement exists and is
+finite and positive, and that printed values come from the samples. It asserts
+no ordering or growth between them, because host contention can reverse either.
 
 ## Deliberate omissions
 

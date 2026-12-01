@@ -34,7 +34,7 @@ Workflow: commit code, run every experiment from the clean tree, commit
 results. `scripts/check_provenance.py` rejects results from a dirty tree or from
 more than one commit.
 
-## Iterations in v1.0.1 that changed the design
+## Iterations for the prepared release v1.1.0 that changed the design
 
 **Positions replaced timestamps.** v1.0.0 decided "caught up" by comparing the
 time of the last applied command on each side, and its SQL compared a key
@@ -79,7 +79,9 @@ exhibit both cases.
 - A key with no commands on either side is aligned (both at position -1), not
   infinitely behind; an early SQL version reported the pre-cutover population
   as lagging.
-- Timing claims assert ordering and growth, not milliseconds.
+- Timing claims moved from milliseconds to ordering and growth, and then (see
+  the negative results below) to measurements checked only for being present,
+  finite and positive.
 
 ## Negative and null results
 
@@ -91,9 +93,14 @@ exhibit both cases.
 - The emission check reports one defect, which we wrote.
 - v1.0.0 reported the contract's cost against the raw diff without the
   snapshot copies the contract compares. E7 now reports the ratio with and
-  without them (Table V; `results/e7_overhead.json`). Timings depend on the
-  machine and its load; `verify_claims.py` checks only their ordering and
-  growth, and fails on a run whose per-order cost is not roughly flat.
+  without them (Table V; `results/e7_overhead.json`).
+- E7 timings are not reproducible as orderings. A clean-tree run on a host at
+  load average ~84 reversed the contract/raw-diff order at 20,000 orders and
+  made per-order cost non-flat, and the then-current gate failed on it. Each
+  timing is now the median of 7 interleaved repetitions with its samples and
+  interquartile range recorded; ratios are medians of paired per-repetition
+  ratios; the gate checks only that every measurement exists and is finite and
+  positive, and that printed values are recomputed from the samples.
 - Separate state-then-progress reads hide real divergences too: 34 false
   equivalent verdicts on defective candidates at a 50-tick gap (atomic: 0).
 - A fixed aggregate bound misses a 100-order period (the shave equals the

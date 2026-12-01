@@ -1,4 +1,4 @@
-# Claim-to-evidence matrix, limitations, readiness (v1.0.1)
+# Claim-to-evidence matrix, limitations, readiness (prepared release v1.1.0)
 
 | # | Claim | Evidence | Strength |
 |---|---|---|---|
@@ -21,9 +21,9 @@
   deduplication, or services whose rows depend on other keys.
 - SQL tolerances (the query compares the seven fields exactly) or the
   transactional write path (tables are loaded from snapshots).
-- A cost advantage: E7 timings are from one machine, and counting the
-  snapshot copies the contract compares removes the advantage v1.0.0
-  reported.
+- A cost advantage or any timing ordering: E7 timings are measurements from
+  one machine that move with its load, reported with the snapshot copies the
+  contract compares and without them; no ordering between them is claimed.
 - Anything about model-generated migrations.
 - Field prevalence: shares of orders affected are properties of our patterns.
 
@@ -37,5 +37,5 @@ recorded here, so this file cannot go stale on them.
 
 ## Readiness
 
-The v1.0.1 tag, GitHub release, DOI and arXiv upload are not done and need the
-author's approval (`BLOCKERS.md`).
+The prepared release v1.1.0 is local: its tag, the GitHub release, a DOI and
+the arXiv upload are not done and need the author's approval (`BLOCKERS.md`).

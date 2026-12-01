@@ -6,7 +6,5 @@
   "60": "Size of the Python 2 snippet corpus in arXiv:2605.21537, from its abstract.",
   "39.7": "Drift rate on semantic-trap snippets, arXiv:2605.21537 abstract.",
   "7.0": "Drift rate on control code, arXiv:2605.21537 abstract.",
-  "31.7": "Share of drift cases endorsed by the producing model, arXiv:2605.21537 abstract.",
-  "13.2": "v1.0.0's published raw-diff precision, quoted in the 'Changes from v1.0.0' section as a historical figure.",
-  "1672": "v1.0.0's published reversed-read false alarms, quoted in the 'Changes from v1.0.0' section as a historical figure."
+  "31.7": "Share of drift cases endorsed by the producing model, arXiv:2605.21537 abstract."
 }

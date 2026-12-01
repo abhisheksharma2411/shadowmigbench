@@ -6,12 +6,15 @@ Four layers, each catching a failure the others cannot:
    the sum of their parts, the contract has no false positive, the atomic
    read protocols have none anywhere, SQL and Python agree. These are the
    claims the paper rests on, checked without reference to how the paper
-   phrases them.
+   phrases them. Timings (E7) are measurements, not invariants: they must
+   all exist and be finite and positive, and every printed timing must be
+   recomputed from the samples, but no ordering or growth between them is
+   required, because contention on a shared host can reverse either.
 2. **Printed values.** ``paper/numbers.tex`` is parsed and every value the
    paper prints for a checked quantity is recomputed here, independently of
    ``scripts/emit_results.py``, and compared as rendered text. Each checked
    macro must actually be used in ``paper/shadowmig.tex``.
-3. **Printed tables.** The comparator, read-protocol and corpus tables the
+3. **Printed tables.** The comparator, read-protocol, corpus and overhead tables the
    paper inputs are parsed cell by cell and compared with the results; every
    generated file must match what the results generate now; the paper may not
    carry a hand-typed ``tabular``.
@@ -24,7 +27,9 @@ Usage:  python scripts/verify_claims.py
 from __future__ import annotations
 
 import json
+import math
 import re
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -51,7 +56,7 @@ FORBIDDEN = [
     (r"\bten defective\b", "the corpus is eleven defective and three benign"),
 ]
 DOCS = ["paper/shadowmig.tex", "README.md", "ASSUMPTIONS.md", "BLOCKERS.md",
-        "EXPERIMENTS.md", "NOVELTY.md", "REVIEW.md", "CITATION.cff",
+        "EXPERIMENTS.md", "NOVELTY.md", "REVIEW.md", "CITATION.cff", "CHANGELOG.md",
         "paper/arxiv_metadata.txt"]
 
 
@@ -183,16 +188,33 @@ def invariants() -> list[tuple[str, bool, str]]:
     check("E6 eleven defects measured", e6["headline"]["defects"] == 11)
 
     e7 = load("e7_overhead")
-    rows7 = e7["comparison_cost"]
-    check("E7 contract cheaper than raw diff at every size",
-          all(r["contract_ms"] < r["naive_ms"] for r in rows7))
-    check("E7 contract cost grows with orders",
-          all(a["contract_ms"] <= b["contract_ms"] for a, b in zip(rows7, rows7[1:])))
-    per_order = [r["contract_ms"] / r["orders"] for r in rows7]
-    check("E7 cost per order within a factor of three across sizes",
-          max(per_order) / min(per_order) < 3.0, [round(x * 1000, 2) for x in per_order])
-    check("E7 running the candidate costs more than not",
-          e7["replay_cost"]["both_ms"] > e7["replay_cost"]["legacy_only_ms"])
+    rows7, cfg7 = e7["comparison_cost"], e7["config"]
+    check("E7 every expected size measured",
+          [r["orders"] for r in rows7] == cfg7["sizes"] == list(E7_SIZES),
+          [r["orders"] for r in rows7])
+    for r in rows7:
+        for q in E7_QUANTITIES:
+            xs = r.get(f"{q}_ms_samples") or []
+            check(f"E7 {q} at {r['orders']} orders: {cfg7['repeats']} finite positive "
+                  f"samples, median recorded",
+                  len(xs) == cfg7["repeats"] and all(_positive(x) for x in xs)
+                  and r.get(f"{q}_ms") == statistics.median(xs))
+    rp = e7["replay_cost"]
+    check("E7 replay: finite positive samples, medians recorded",
+          all(len(rp.get(f"{q}_ms_samples") or []) == cfg7["repeats"]
+              and all(_positive(x) for x in rp[f"{q}_ms_samples"])
+              and rp[f"{q}_ms"] == statistics.median(rp[f"{q}_ms_samples"])
+              for q in ("legacy_only", "both")))
+    sq = e7.get("sql_cost") or {}
+    check("E7 SQL query timed: finite positive samples",
+          all(len(sq.get(f"{q}_ms_samples") or []) == sq.get("repeats", -1)
+              and all(_positive(x) for x in sq[f"{q}_ms_samples"])
+              for q in ("contract_sql", "abstraction_sql")), sq.get("repeats"))
+    big = rows7[-1]
+    check("E7 headline ratios are the medians of the paired ratios",
+          e7["headline"]["contract_vs_naive_at_20k"] == _paired(big, ("contract",), "naive")
+          and e7["headline"]["contract_with_snapshots_vs_naive_at_20k"]
+          == _paired(big, ("contract", "snapshot"), "naive"))
 
     e8 = load("e8_tolerance")["headline"]
     for k in ("aggregate_catches_every_shave", "aggregate_never_fires_on_honest_rounding",
@@ -207,6 +229,20 @@ def invariants() -> list[tuple[str, bool, str]]:
     check("E9 reference fee 1448 and candidate fee 724",
           (e9["reference"]["fees"], e9["overwriting_capture"]["fees"]) == (1448, 724))
     return out
+
+
+E7_SIZES = (200, 1_000, 5_000, 20_000)
+E7_QUANTITIES = ("naive", "abstraction", "contract", "snapshot")
+
+
+def _positive(x) -> bool:
+    return isinstance(x, (int, float)) and math.isfinite(x) and x > 0
+
+
+def _paired(row: dict, num: tuple[str, ...], den: str) -> float:
+    """Median over repetitions of sum(num samples) / den sample, recomputed here."""
+    nums = [sum(vals) for vals in zip(*(row[f"{q}_ms_samples"] for q in num))]
+    return statistics.median(a / b for a, b in zip(nums, row[f"{den}_ms_samples"]))
 
 
 # --- 2. printed values ---------------------------------------------------------
@@ -229,7 +265,19 @@ def expected() -> dict[str, str]:
     sink = e4["per_candidate"]["emits_in_shadow"]
     defective = [v for v in e4["per_candidate"].values() if v["is_defective"]]
     e8 = load("e8_tolerance")["headline"]
+    e7 = load("e7_overhead")
+    big, rp = e7["comparison_cost"][-1], e7["replay_cost"]
+    replay = statistics.median(a / b for a, b in zip(rp["both_ms_samples"],
+                                                     rp["legacy_only_ms_samples"]))
     return {
+        "OverheadRepeats": str(e7["config"]["repeats"]),
+        "ConMsBig": f"{statistics.median(big['contract_ms_samples']):.0f}",
+        "NaiveMsBig": f"{statistics.median(big['naive_ms_samples']):.0f}",
+        "SnapMsBig": f"{statistics.median(big['snapshot_ms_samples']):.0f}",
+        "ConVsNaive": f"{_paired(big, ('contract',), 'naive'):.2f}",
+        "ConSnapVsNaive": f"{_paired(big, ('contract', 'snapshot'), 'naive'):.2f}",
+        "ReplayRatio": f"{replay:.1f}",
+        "SqlConMs": f"{statistics.median(e7['sql_cost']['contract_sql_ms_samples']):.0f}",
         "NaivePrecision": pct(t["naive"]["tp"] / (t["naive"]["tp"] + t["naive"]["fp"])),
         "AbsPrecision": pct(t["abstraction"]["tp"] / (t["abstraction"]["tp"] + t["abstraction"]["fp"])),
         "ConPrecision": pct(t["contract"]["tp"] / max(1, t["contract"]["tp"] + t["contract"]["fp"])),
@@ -321,6 +369,15 @@ def table_checks() -> list[tuple[str, bool, str]]:
                 and _num(row[6]) == round(100 * d["share_of_orders_affected"], 1)
         out.append((f"Table corpus row {name}", ok, f"{row}"))
     out.append(("Table corpus lists 14 candidates", len(rows) == 14, len(rows)))
+
+    e7 = load("e7_overhead")
+    rows = _rows(PAPER / "tab_overhead.tex")
+    for row, r in zip(rows, e7["comparison_cost"]):
+        want = [r["orders"]] + [round(statistics.median(r[f"{q}_ms_samples"]), 1)
+                                for q in E7_QUANTITIES]
+        got = [_num(c) for c in row]
+        out.append((f"Table overhead row {r['orders']}", got == want, f"{got} vs {want}"))
+    out.append(("Table overhead has one row per size", len(rows) == len(E7_SIZES), len(rows)))
     return out
 
 

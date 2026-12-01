@@ -8,10 +8,10 @@ PRIMARY CLASS
 cs.SE
 
 CROSS-LIST
-cs.DB
+(none)
 
 COMMENTS
-8 pages, 4 figures, 7 tables. Code, corpus and results: https://github.com/abhisheksharma2411/shadowmigbench (release v1.0.1).
+7 pages, 4 figures, 7 tables. Code, corpus, schemas and results: https://github.com/abhisheksharma2411/shadowmigbench
 
 REPORT NUMBER
 (blank)
@@ -29,3 +29,6 @@ NOTES
 The abstract to paste is paper/arxiv_abstract.txt, generated from the paper.
 A future archival DOI for the software goes in the paper's artifact statement
 and in COMMENTS, never in EXTERNAL DOI.
+Submitted under cs.SE only; no cross-list is requested (moderators may add one).
+COMMENTS names a release only after the tag exists: scripts/finalize_release.py
+adds it, and scripts/check_paper.py refuses it until the tag points at HEAD.

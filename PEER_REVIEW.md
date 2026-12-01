@@ -2,13 +2,13 @@
 
 ## Status
 
-The adversarial review below was run on **v1.0.0** on 2026-09-29. v1.0.1
-supersedes the numbers it checked, and several of its "exact" confirmations
+The adversarial review below was run on **v1.0.0** on 2026-09-29. The prepared
+release v1.1.0 supersedes the numbers it checked, and several of its "exact" confirmations
 concerned figures that were computed correctly from a flawed method: a
 final-state ground truth, timestamp progress, separate progress and state reads,
 a newest-command lag clock, and amount-based emission identity. Matching the
 results files did not reveal those, because the results and the paper shared the
-method. The v1.0.1 changes are listed in `README.md` and `EXPERIMENTS.md`.
+method. The changes are listed in `CHANGELOG.md` and `EXPERIMENTS.md`.
 
 ## What the v1.0.0 review got right and still applies
 

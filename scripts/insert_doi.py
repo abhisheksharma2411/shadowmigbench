@@ -1,6 +1,7 @@
 """Write a minted archival DOI into the paper, README, CITATION.cff and arXiv metadata.
 
-Run only after the release has been published and the DOI exists. Each target
+Run only after scripts/finalize_release.py, once the release has been
+published and the DOI exists (its anchors are the finalized text). Each target
 has one exact anchor; if any anchor is missing (for example because the script
 already ran) nothing is written and the script fails, rather than updating some
 files and reporting success.
@@ -15,14 +16,11 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.0.1"
-REPO = "https://github.com/abhisheksharma2411/shadowmigbench"
+from release import REPO, ROOT, VERSION
 
 
-def edits(doi: str) -> dict[Path, tuple[str, str]]:
+def edits(doi: str) -> dict:
     tex_doi = doi.replace("_", r"\_")
     return {
         ROOT / "paper" / "shadowmig.tex": (
@@ -30,7 +28,7 @@ def edits(doi: str) -> dict[Path, tuple[str, str]]:
             f"\\url{{{REPO}}}, release v{VERSION}, archived at DOI \\texttt{{{tex_doi}}}.",
         ),
         ROOT / "README.md": (
-            "No archival DOI has been minted for this release.",
+            "No archival DOI has been minted.",
             f"DOI [{doi}](https://doi.org/{doi}).",
         ),
         ROOT / "CITATION.cff": (

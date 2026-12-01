@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(not all(p.exists() for p in NEEDED),
                                 reason="results and generated paper files not built yet")
 
 DOCS = ["README.md", "ASSUMPTIONS.md", "BLOCKERS.md", "EXPERIMENTS.md", "NOVELTY.md",
-        "REVIEW.md", "CITATION.cff"]
+        "REVIEW.md", "CITATION.cff", "CHANGELOG.md"]
 
 
 def _copy(tmp: Path) -> Path:
@@ -164,3 +164,123 @@ def test_paper_gate_catches_wrong_page_counts_in_the_metadata(tmp_path):
     p.write_text(p.read_text().replace(" pages, 4 figures", "1 pages, 4 figures", 1))
     r = _check_paper(tmp)
     assert r.returncode == 1 and "COMMENTS says" in r.stdout
+
+
+# --- E7: timings are measurements, not invariants ------------------------------
+
+def _emit(tmp: Path) -> None:
+    r = subprocess.run([sys.executable, str(tmp / "scripts" / "emit_results.py")],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def _e7(tmp: Path):
+    import json
+    p = tmp / "results" / "e7_overhead.json"
+    return p, json.loads(p.read_text())
+
+
+def test_verify_tolerates_timings_reordered_by_contention(tmp_path):
+    # A loaded host can make the contract slower than the raw diff at one size
+    # and break monotonic growth. Both are measurements; neither may fail the gate.
+    import json
+    tmp = _copy(tmp_path)
+    p, d = _e7(tmp)
+    row = next(r for r in d["comparison_cost"] if r["orders"] == 1_000)
+    big = d["comparison_cost"][-1]
+    row["contract_ms_samples"] = [x * 1_000 for x in big["contract_ms_samples"]]
+    row["contract_ms"] = sorted(row["contract_ms_samples"])[len(row["contract_ms_samples"]) // 2]
+    p.write_text(json.dumps(d))
+    _emit(tmp)
+    r = _verify(tmp)
+    assert r.returncode == 0, r.stdout
+
+
+def test_verify_catches_a_missing_timing_size(tmp_path):
+    import json
+    tmp = _copy(tmp_path)
+    p, d = _e7(tmp)
+    d["comparison_cost"] = [r for r in d["comparison_cost"] if r["orders"] != 5_000]
+    p.write_text(json.dumps(d))
+    r = _verify(tmp)
+    assert r.returncode == 1 and "every expected size" in r.stdout
+
+
+def test_verify_catches_a_non_positive_timing(tmp_path):
+    import json
+    tmp = _copy(tmp_path)
+    p, d = _e7(tmp)
+    d["comparison_cost"][0]["snapshot_ms_samples"][0] = 0.0
+    p.write_text(json.dumps(d))
+    r = _verify(tmp)
+    assert r.returncode == 1 and "snapshot at 200 orders" in r.stdout
+
+
+# --- release claims need the tag -----------------------------------------------
+
+def _git(tmp: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(tmp), "-c", "user.name=gate-test",
+                    "-c", "user.email=gate-test@example.invalid",
+                    "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
+                   check=True, capture_output=True, text=True)
+
+
+def test_paper_gate_catches_a_release_claimed_before_the_tag(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    p = tmp / "paper" / "shadowmig.tex"
+    url = "\\url{https://github.com/abhisheksharma2411/shadowmigbench}."
+    assert p.read_text().count(url) == 1
+    p.write_text(p.read_text().replace(url, url[:-1] + ", release v1.1.0."))
+    r = _check_paper(tmp)
+    assert r.returncode == 1 and "the paper claims release v1.1.0" in r.stdout
+
+
+def test_paper_gate_catches_a_release_date_before_the_tag(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    p = tmp / "CITATION.cff"
+    p.write_text(p.read_text().replace('version: "1.1.0"\n',
+                                       'version: "1.1.0"\ndate-released: 2026-12-01\n'))
+    r = _check_paper(tmp)
+    assert r.returncode == 1 and "date-released claims release" in r.stdout
+
+
+def test_paper_gate_catches_docs_calling_the_prepared_version_released(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    p = tmp / "REVIEW.md"
+    p.write_text(p.read_text() + "\nThe release v1.1.0 is on GitHub.\n")
+    r = _check_paper(tmp)
+    assert r.returncode == 1 and "calls v1.1.0 released before the tag" in r.stdout
+
+
+def test_paper_gate_catches_a_requested_cross_list(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    p = tmp / "paper" / "arxiv_metadata.txt"
+    p.write_text(p.read_text().replace("CROSS-LIST\n(none)\n", "CROSS-LIST\ncs.DB\n"))
+    r = _check_paper(tmp)
+    assert r.returncode == 1 and "cross-list is requested" in r.stdout
+
+
+def test_finalized_release_passes_only_while_its_tag_is_at_head(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    fin = subprocess.run([sys.executable, str(tmp / "scripts" / "finalize_release.py"),
+                          "2026-12-01"], capture_output=True, text=True)
+    assert fin.returncode == 0, fin.stdout
+    assert "date-released: 2026-12-01" in (tmp / "CITATION.cff").read_text()
+
+    r = _check_paper(tmp)                       # finalized, not yet tagged
+    assert r.returncode == 1 and "tag v1.1.0 does not exist" in r.stdout
+
+    _git(tmp, "init", "-q")
+    _git(tmp, "add", "-A")
+    _git(tmp, "commit", "-q", "-m", "release")
+    _git(tmp, "tag", "-a", "v1.1.0", "-m", "v1.1.0")
+    r = _check_paper(tmp)                       # tagged at HEAD
+    assert r.returncode == 0, r.stdout
+
+    _git(tmp, "commit", "-q", "--allow-empty", "-m", "after the tag")
+    r = _check_paper(tmp)                       # HEAD moved past the tag
+    assert r.returncode == 1 and "not HEAD" in r.stdout
+
+    again = subprocess.run([sys.executable, str(tmp / "scripts" / "finalize_release.py"),
+                            "2026-12-02"], capture_output=True, text=True)
+    assert again.returncode == 1 and "nothing written" in again.stdout

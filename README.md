@@ -4,8 +4,8 @@
 its replacement while both consume the same command log, and an executable
 corpus that measures it. The setting is deterministic dual-write migrations.
 
-Release **v1.0.1** (prepared; see `BLOCKERS.md`). Paper: `paper/shadowmig.pdf`.
-No archival DOI has been minted for this release.
+Prepared release **v1.1.0** (local and untagged; see `BLOCKERS.md`).
+Paper: `paper/shadowmig.pdf`. No archival DOI has been minted.
 
 ## The contract
 
@@ -105,7 +105,13 @@ and recomputed, generated files checked fresh, overstated wording rejected),
 `scripts/check_prose_numbers.py`. `make check-paper` fails on any LaTeX
 warning, overfull or underfull box in either build, on metadata counts that
 differ from the PDF, on a title that differs from the metadata, on an abstract
-over 1,800 characters or not ASCII, and on any DOI or archive claim.
+over 1,800 characters or not ASCII, on any DOI or archive claim, on a requested
+cross-list (the submission is cs.SE only), and on any claim that v1.1.0 is
+released before its tag exists and points at HEAD.
+
+E7's timings are measurements: each is the median of interleaved repetitions
+and is checked only for being present, finite and positive, so host contention
+cannot fail the reproduction by reordering them.
 
 ## Layout
 
@@ -121,7 +127,8 @@ src/shadowmig/
   stores.py      two schemas in one PostgreSQL 16.4 instance; the rules as SQL
 experiments/     E1-E9, each writing one JSON to results/
 scripts/         emit_results (numbers and tables), verify_claims, check_paper,
-                 make_arxiv, check_provenance, check_prose_numbers, preflight
+                 make_arxiv, check_provenance, check_prose_numbers, preflight;
+                 release (the prepared version), finalize_release, insert_doi
 ```
 
 ## Limitations
@@ -136,7 +143,9 @@ need coordinated checkpoints, versioned state or another common-prefix
 mechanism. The candidates are hand-written; model-generated migrations are
 future work.
 
-## Changes in v1.0.1
+## Changes since v1.0.0
+
+The full history is in `CHANGELOG.md`.
 
 v1.0.0 measured progress by timestamps, read progress and state separately and
 argued that progress-first was sufficient (tested with only the candidate
