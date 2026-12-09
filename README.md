@@ -6,7 +6,7 @@ corpus that measures it. The setting is deterministic dual-write migrations.
 
 Release **v1.1.0** (2026-12-09).
 Paper: *Behind Is Not Wrong: Live State and Effect Equivalence for Deterministic
-Dual-Write Migrations* (`paper/shadowmig.pdf`). No archival DOI has been minted.
+Dual-Write Migrations* (`paper/shadowmig.pdf`). DOI [10.5281/zenodo.25027869](https://doi.org/10.5281/zenodo.25027869).
 
 ## The contract
 

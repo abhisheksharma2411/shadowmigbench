@@ -17,6 +17,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-1103-2103"
 version: "1.1.0"
 date-released: 2026-12-09
+doi: "10.5281/zenodo.25027869"
 license: MIT
 repository-code: "https://github.com/abhisheksharma2411/shadowmigbench"
 keywords:

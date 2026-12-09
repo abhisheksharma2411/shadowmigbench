@@ -11,14 +11,11 @@ tag points at HEAD, or at the parent of a DOI-only follow-up commit. The tag is
 published with `main` (`git push origin main v1.1.0`, never forced), and the
 GitHub release is created from it.
 
-## Archival DOI (not minted)
+## Archival DOI
 
-No DOI exists for v1.1.0, and the paper, README and `CITATION.cff` claim none.
-If the repository is enabled in Zenodo before the release is published, the
-release will mint one. It then goes into the paper's artifact statement and
-into the arXiv COMMENTS field, never into arXiv's External DOI field, and the
-paper and archive are rebuilt (`scripts/insert_doi.py`, after
-`scripts/finalize_release.py`).
+v1.1.0 is archived at version DOI 10.5281/zenodo.25027869, named in `CITATION.cff`, the README,
+the paper's artifact statement and the arXiv COMMENTS field (never in arXiv's
+External DOI field).
 
 ## arXiv submission (not uploaded)
 
