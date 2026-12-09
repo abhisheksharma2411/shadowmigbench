@@ -5,6 +5,12 @@ PY  ?= ./.venv/bin/python
 PIP ?= ./.venv/bin/pip
 MAKEFLAGS += --no-print-directory
 
+# A fixed build date makes figures, PDFs and the arXiv archive byte-reproducible
+# from a given commit (scripts/release.py: BUILD_EPOCH), so rebuilding them
+# leaves the tree clean.
+export SOURCE_DATE_EPOCH ?= 1796774400
+export FORCE_SOURCE_DATE ?= 1
+
 .PHONY: help preflight setup up down experiments figures tables paper arxiv test \
         verify check-paper check reproduce release-gate clean distclean
 

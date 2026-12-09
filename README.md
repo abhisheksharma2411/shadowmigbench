@@ -5,7 +5,8 @@ its replacement while both consume the same command log, and an executable
 corpus that measures it. The setting is deterministic dual-write migrations.
 
 Prepared release **v1.1.0** (local and untagged; see `BLOCKERS.md`).
-Paper: `paper/shadowmig.pdf`. No archival DOI has been minted.
+Paper: *Behind Is Not Wrong: Live State and Effect Equivalence for Deterministic
+Dual-Write Migrations* (`paper/shadowmig.pdf`). No archival DOI has been minted.
 
 ## The contract
 
@@ -128,7 +129,8 @@ src/shadowmig/
 experiments/     E1-E9, each writing one JSON to results/
 scripts/         emit_results (numbers and tables), verify_claims, check_paper,
                  make_arxiv, check_provenance, check_prose_numbers, preflight;
-                 release (the prepared version), finalize_release, insert_doi
+                 release (version, tag, DOI follow-up rules), finalize_release,
+                 insert_doi
 ```
 
 ## Limitations

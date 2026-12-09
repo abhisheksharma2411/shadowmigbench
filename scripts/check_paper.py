@@ -17,9 +17,14 @@ Fails when:
   forthcoming-style language, or disagrees about the release version;
 * anything claims the release before it exists: the paper or COMMENTS saying
   "release v<VERSION>", or CITATION.cff carrying a ``date-released``, while
-  the ``v<VERSION>`` tag is missing or does not point at HEAD; or, in the
-  documentation, "release v<VERSION>" without "prepared" in front of it. Once
-  the tag points at HEAD, the paper, COMMENTS and CITATION.cff must say so.
+  the ``v<VERSION>`` tag is missing or HEAD is not the release; or, in the
+  documentation, "release v<VERSION>" without "prepared" in front of it. HEAD
+  is the release when the tag points at it, or when every later commit is a
+  DOI-only follow-up (scripts/release.py) and CITATION.cff carries the DOI.
+  Once released, the paper, COMMENTS and CITATION.cff must say so, README and
+  CHANGELOG must carry the same date, and no pre-release wording may remain;
+* the title or author differs between the TeX, the PDFs' metadata, the arXiv
+  metadata, the README and CITATION.cff.
 
 Each was a defect in v1.0.0 or in a sibling paper's release, and none shows in
 a passing test suite.
@@ -85,17 +90,40 @@ def metadata() -> dict[str, str]:
     return fields
 
 
+#: Wording that is true only before the release; stale once the tag exists.
+PREPARED_ONLY = re.compile(r"prepared release|not yet tagged|local and untagged|"
+                           r"tag and GitHub release not created", re.I)
+
+
 def release_problems(tex: str, comments: str, cff: str) -> list[str]:
-    """A release may be claimed only when its tag exists and points at HEAD."""
+    """A release may be claimed only when its tag exists and HEAD is the release.
+
+    HEAD is the release when the tag points at it, or when every commit after
+    the tag is a DOI-only follow-up (release.DOI_FOLLOWUP_PATHS) and
+    CITATION.cff carries the DOI.
+    """
     out = []
     tagged, head = release.tag_state(ROOT)
-    released = tagged is not None and tagged == head
+    minted = re.search(r'^doi:\s*"?(10\.[^"\s]+)"?\s*$', cff, re.M)
+    released, where = False, "does not exist"
+    if tagged is not None and tagged == head:
+        released = True
+    elif tagged is not None:
+        where = f"points to {tagged[:12]}, not HEAD {(head or '?')[:12]}"
+        if head and release.is_ancestor(ROOT, tagged, head):
+            beyond = release.outside_doi_followup(release.changed_since(ROOT, tagged, head))
+            if beyond:
+                out.append(f"HEAD is past tag v{VERSION} with changes beyond a DOI "
+                           f"follow-up: {', '.join(beyond[:6])}")
+            elif not minted:
+                out.append(f"HEAD is past tag v{VERSION}, but CITATION.cff has no DOI: "
+                           f"only a DOI-only follow-up may follow the tag")
+            else:
+                released = True
     says = re.compile(rf"release\s+v{re.escape(VERSION)}\b", re.I)
     claims = {"the paper": bool(says.search(tex)), "arXiv COMMENTS": bool(says.search(comments)),
               "CITATION.cff date-released": bool(re.search(r"^date-released:", cff, re.M))}
     if not released:
-        where = ("does not exist" if tagged is None
-                 else f"points to {tagged[:12]}, not HEAD {(head or '?')[:12]}")
         for name, claimed in claims.items():
             if claimed:
                 out.append(f"{name} claims release v{VERSION}, but tag v{VERSION} {where}")
@@ -114,11 +142,53 @@ def release_problems(tex: str, comments: str, cff: str) -> list[str]:
         if not re.search(rf"prepared release \**v{re.escape(VERSION)}",
                          (ROOT / "README.md").read_text(), re.I):
             out.append(f"README does not describe v{VERSION} as the prepared release")
-    else:
-        for name, claimed in claims.items():
-            if not claimed:
-                out.append(f"tag v{VERSION} points at HEAD but {name} does not record the "
-                           f"release: run scripts/finalize_release.py")
+        return out
+
+    for name, claimed in claims.items():
+        if not claimed:
+            out.append(f"tag v{VERSION} is the release but {name} does not record it: "
+                       f"run scripts/finalize_release.py")
+    for rel in RELEASE_DOCS + ("PEER_REVIEW.md",):
+        path = ROOT / rel
+        if path.exists():
+            for i, line in enumerate(path.read_text().splitlines(), 1):
+                if PREPARED_ONLY.search(line):
+                    out.append(f"{rel}:{i}: pre-release wording after the release: "
+                               f"{line.strip()[:80]}")
+    dated = re.search(r"^date-released:\s*\"?(\d{4}-\d{2}-\d{2})", cff, re.M)
+    date = dated.group(1) if dated else "?"
+    readme = (ROOT / "README.md").read_text()
+    if f"Release **v{VERSION}** ({date})" not in readme:
+        out.append(f"README does not state release v{VERSION} with the date {date}")
+    changelog = ROOT / "CHANGELOG.md"
+    if changelog.exists() and f"## {VERSION} ({date})" not in changelog.read_text():
+        out.append(f"CHANGELOG.md has no '## {VERSION} ({date})' entry")
+    return out
+
+
+def identity_problems(md: dict[str, str], pdfs: list[Path]) -> list[str]:
+    """Title and author agree across TeX, PDF metadata, arXiv metadata, README, CITATION."""
+    out = []
+    title, author = md.get("TITLE", ""), md.get("AUTHORS", "")
+    for pdf in pdfs:
+        if not pdf.exists():
+            continue
+        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
+        fields = dict(l.split(":", 1) for l in info.splitlines() if ":" in l)
+        for key, want in (("Title", title), ("Author", author)):
+            got = fields.get(key, "").strip()
+            if got != want:
+                out.append(f"{pdf.name} PDF {key} is {got!r}, metadata says {want!r}")
+    if title not in re.sub(r"\s+", " ", (ROOT / "README.md").read_text()):
+        out.append("README does not give the paper's title")
+    cff = (ROOT / "CITATION.cff").read_text()
+    m = re.search(r'^title:\s*"([^"]+)"', cff, re.M)
+    subtitle = title.split(": ", 1)[-1]
+    if not m or not m.group(1).endswith(subtitle):
+        out.append(f"CITATION.cff title does not carry the paper's subtitle {subtitle!r}")
+    if (f"family-names: {author.split()[-1]}" not in cff
+            or f"given-names: {' '.join(author.split()[:-1])}" not in cff):
+        out.append(f"CITATION.cff author is not {author!r}")
     return out
 
 
@@ -216,6 +286,7 @@ def main() -> int:
     if f"v{VERSION}" not in (ROOT / "README.md").read_text():
         problems.append(f"README does not name v{VERSION}")
     problems += release_problems(tex, md.get("COMMENTS", ""), cff)
+    problems += identity_problems(md, [pdf, PAPER / "shadowmig-arxiv-verified.pdf"])
 
     print(f"paper: {pages} pages, {figures} figures, {tables} tables; "
           f"abstract {len(abstract)} chars, {'ASCII' if abstract.isascii() else 'not ASCII'}")

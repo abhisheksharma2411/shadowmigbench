@@ -1,10 +1,12 @@
 """Turn the prepared release into the actual release text, on the day it happens.
 
 Run once, on the release day, before committing and tagging. It writes the
-release date into CITATION.cff and names the release in the paper's artifact
-statement, the arXiv COMMENTS and the README. Each target has one exact anchor;
-if any anchor is missing (for example because the script already ran) nothing
-is written and the script fails, rather than updating some files.
+release date into CITATION.cff, names the release in the paper's artifact
+statement, the arXiv COMMENTS and the README, dates the CHANGELOG entry, and
+replaces the "prepared release" wording in the other documents. Each target has
+one exact anchor; if any anchor is missing (for example because the script
+already ran) nothing is written and the script fails, rather than updating some
+files.
 
 Afterwards ``scripts/check_paper.py`` fails until the ``v<VERSION>`` tag exists
 and points at HEAD, so the order is:
@@ -26,25 +28,54 @@ import sys
 from release import REPO, ROOT, TAG, VERSION
 
 
-def edits(date: str) -> dict:
-    return {
-        ROOT / "CITATION.cff": (
-            f'version: "{VERSION}"\n',
-            f'version: "{VERSION}"\ndate-released: {date}\n',
-        ),
-        ROOT / "paper" / "shadowmig.tex": (
-            f"\\url{{{REPO}}}.",
-            f"\\url{{{REPO}}}, release {TAG}.",
-        ),
-        ROOT / "paper" / "arxiv_metadata.txt": (
-            f"schemas and results: {REPO}\n",
-            f"schemas and results: {REPO} (release {TAG})\n",
-        ),
-        ROOT / "README.md": (
-            f"Prepared release **{TAG}** (local and untagged; see `BLOCKERS.md`).",
-            f"Release **{TAG}** ({date}).",
-        ),
-    }
+def edits(date: str) -> list[tuple]:
+    """(path, old, new) triples; a path may appear more than once."""
+    return [
+        (ROOT / "CITATION.cff",
+         f'version: "{VERSION}"\n',
+         f'version: "{VERSION}"\ndate-released: {date}\n'),
+        (ROOT / "paper" / "shadowmig.tex",
+         f"\\url{{{REPO}}}.",
+         f"\\url{{{REPO}}}, release {TAG}."),
+        (ROOT / "paper" / "arxiv_metadata.txt",
+         f"schemas and results: {REPO}\n",
+         f"schemas and results: {REPO} (release {TAG})\n"),
+        (ROOT / "README.md",
+         f"Prepared release **{TAG}** (local and untagged; see `BLOCKERS.md`).",
+         f"Release **{TAG}** ({date})."),
+        (ROOT / "CHANGELOG.md",
+         f"## {VERSION} (prepared, not yet tagged or published)",
+         f"## {VERSION} ({date})"),
+        (ROOT / "REVIEW.md",
+         f"readiness (prepared release {TAG})",
+         f"readiness ({TAG})"),
+        (ROOT / "REVIEW.md",
+         f"The prepared release {TAG} is local: its tag, the GitHub release, a DOI and\n"
+         f"the arXiv upload are not done and need the author's approval (`BLOCKERS.md`).",
+         f"Release {TAG} is the commit tagged `{TAG}` ({date}). An archival DOI and the\n"
+         f"arXiv upload are tracked in `BLOCKERS.md`."),
+        (ROOT / "EXPERIMENTS.md",
+         f"## Iterations for the prepared release {TAG} that changed the design",
+         f"## Iterations in {TAG} that changed the design"),
+        (ROOT / "PEER_REVIEW.md",
+         f"The prepared\nrelease {TAG} supersedes",
+         f"Release\n{TAG} supersedes"),
+        (ROOT / "BLOCKERS.md",
+         f"## Prepared release {TAG} (tag and GitHub release not created)\n",
+         f"## Release {TAG} ({date})\n"),
+        (ROOT / "BLOCKERS.md",
+         f"The repository holds the prepared release {TAG} locally.",
+         f"Release {TAG} is the commit tagged `{TAG}`."),
+        (ROOT / "BLOCKERS.md",
+         f"Nothing calls {TAG} released: `CITATION.cff` has\n"
+         f"no `date-released`, and the paper and arXiv COMMENTS name only the repository.\n"
+         f"`scripts/check_paper.py` fails if any of them claims the release before the\n"
+         f"`{TAG}` tag exists and points at HEAD.",
+         f"`CITATION.cff` carries its date, and the\n"
+         f"paper's artifact statement and arXiv COMMENTS name it. `scripts/check_paper.py`\n"
+         f"accepts those claims only while the tag points at HEAD, or at the parent of a\n"
+         f"DOI-only follow-up commit."),
+    ]
 
 
 def main(date: str) -> int:
@@ -54,15 +85,20 @@ def main(date: str) -> int:
         print(f"refusing {date!r}: not a YYYY-MM-DD date")
         return 2
     plan = edits(date)
-    missing = [str(p.relative_to(ROOT)) for p, (old, _) in plan.items()
-               if p.read_text().count(old) != 1]
-    if "date-released:" in (ROOT / "CITATION.cff").read_text():
+    texts = {p: p.read_text() for p, _, _ in plan}
+    missing = []
+    for path, old, _ in plan:
+        if texts[path].count(old) != 1:
+            missing.append(f"{path.relative_to(ROOT)}: {old.splitlines()[0][:60]!r}")
+    if "date-released:" in texts[ROOT / "CITATION.cff"]:
         missing.append("CITATION.cff (already has date-released)")
     if missing:
-        print("nothing written; anchor missing or not unique in: " + ", ".join(missing))
+        print("nothing written; anchor missing or not unique in:\n  " + "\n  ".join(missing))
         return 1
-    for path, (old, new) in plan.items():
-        path.write_text(path.read_text().replace(old, new))
+    for path, old, new in plan:
+        texts[path] = texts[path].replace(old, new)
+    for path, text in texts.items():
+        path.write_text(text)
         print(f"updated {path.relative_to(ROOT)}")
     print(f"now: make arxiv; commit; git tag -a {TAG}; make check-paper")
     return 0

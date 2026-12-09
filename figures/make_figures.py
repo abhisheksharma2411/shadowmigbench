@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
-import matplotlib
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from release import BUILD_EPOCH  # noqa: E402
+
+# Matplotlib stamps PDFs with SOURCE_DATE_EPOCH when it is set; a fixed date
+# makes the figures byte-identical from one commit to a rebuild of it.
+os.environ.setdefault("SOURCE_DATE_EPOCH", str(BUILD_EPOCH))
+
+import matplotlib  # noqa: E402
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

@@ -8,7 +8,9 @@ that every file the tex asks for is present.
 
 from __future__ import annotations
 
+import gzip
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -20,6 +22,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
 OUT = PAPER / "arxiv"
+sys.path.insert(0, str(ROOT / "scripts"))
+from release import BUILD_EPOCH  # noqa: E402
+
+#: One date for the archive's entries, its gzip header and the standalone PDF,
+#: so the same commit always produces the same bytes.
+EPOCH = int(os.environ.get("SOURCE_DATE_EPOCH", BUILD_EPOCH))
+BUILD_ENV = {**os.environ, "SOURCE_DATE_EPOCH": str(EPOCH), "FORCE_SOURCE_DATE": "1"}
 
 
 #: Log lines that fail the standalone build. arXiv compiles the archive with
@@ -36,13 +45,15 @@ FAIL_PATTERNS = (
     (r"Package balance Warning", "balance warning"),
     (r"Rerun to get", "rerun needed"),
     (r"(?:LaTeX|Package \w+|Class \w+) Warning", "LaTeX warning"),
+    (r"Underfull \\hbox", "underfull hbox"),
+    (r"Underfull \\vbox", "underfull vbox"),
 )
 #: This paper's own limit, tighter than arXiv's 1,920 characters.
 ABSTRACT_LIMIT = 1800
 
-#: Reported, not failed: badness of a stretched page or line is cosmetic.
-REPORT_PATTERNS = ((r"Underfull \\hbox", "underfull hbox"),
-                   (r"Underfull \\vbox", "underfull vbox"))
+#: Counted but not failed. Empty: an underfull box is a visible stretched line
+#: or page, so it fails like an overfull one.
+REPORT_PATTERNS: tuple = ()
 
 
 def count(log: str) -> dict[str, int]:
@@ -82,13 +93,17 @@ def main() -> int:
         return 1
 
     tarball = PAPER / "shadowmig-arxiv.tar.gz"
-    with tarfile.open(tarball, "w:gz") as tar:
+    with open(tarball, "wb") as raw, \
+            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=EPOCH) as gz, \
+            tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for f in sorted(OUT.iterdir()):
             info = tar.gettarinfo(f, arcname=f.name)
-            # Normalise ownership so the archive does not carry local
-            # account names.
+            # Normalise ownership, permissions and time so the archive carries
+            # no local account names and the same commit gives the same bytes.
             info.uid = info.gid = 0
             info.uname = info.gname = ""
+            info.mode = 0o644
+            info.mtime = EPOCH
             with open(f, "rb") as fh:
                 tar.addfile(info, fh)
 
@@ -137,7 +152,7 @@ def _verify(tarball: Path, main: str) -> dict:
             tar.extractall(scratch, filter="data")
         for _ in range(3):
             subprocess.run(["pdflatex", "-interaction=nonstopmode", f"{main}.tex"],
-                           cwd=scratch, capture_output=True, text=True)
+                           cwd=scratch, capture_output=True, text=True, env=BUILD_ENV)
         log = (scratch / f"{main}.log").read_text(errors="replace") \
             if (scratch / f"{main}.log").exists() else ""
         (PAPER / "arxiv-build.log").write_text(log)

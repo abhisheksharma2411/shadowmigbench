@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(not all(p.exists() for p in NEEDED),
                                 reason="results and generated paper files not built yet")
 
 DOCS = ["README.md", "ASSUMPTIONS.md", "BLOCKERS.md", "EXPERIMENTS.md", "NOVELTY.md",
-        "REVIEW.md", "CITATION.cff", "CHANGELOG.md"]
+        "REVIEW.md", "CITATION.cff", "CHANGELOG.md", "PEER_REVIEW.md"]
 
 
 def _copy(tmp: Path) -> Path:
@@ -277,10 +277,49 @@ def test_finalized_release_passes_only_while_its_tag_is_at_head(tmp_path):
     r = _check_paper(tmp)                       # tagged at HEAD
     assert r.returncode == 0, r.stdout
 
-    _git(tmp, "commit", "-q", "--allow-empty", "-m", "after the tag")
-    r = _check_paper(tmp)                       # HEAD moved past the tag
-    assert r.returncode == 1 and "not HEAD" in r.stdout
-
     again = subprocess.run([sys.executable, str(tmp / "scripts" / "finalize_release.py"),
                             "2026-12-02"], capture_output=True, text=True)
     assert again.returncode == 1 and "nothing written" in again.stdout
+
+    _git(tmp, "commit", "-q", "--allow-empty", "-m", "after the tag")
+    r = _check_paper(tmp)                       # HEAD moved past the tag, no DOI
+    assert r.returncode == 1 and "not HEAD" in r.stdout and "has no DOI" in r.stdout
+
+
+def test_doi_follow_up_after_the_tag_passes_and_nothing_else_does(tmp_path):
+    # Release day as BLOCKERS.md describes it, then a DOI-only commit on top of
+    # the unmoved tag. This also proves insert_doi.py's anchors match what
+    # finalize_release.py writes.
+    tmp = _copy_for_paper_gate(tmp_path)
+    for script, arg in (("finalize_release.py", "2026-12-09"),):
+        r = subprocess.run([sys.executable, str(tmp / "scripts" / script), arg],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout
+    _git(tmp, "init", "-q")
+    _git(tmp, "add", "-A")
+    _git(tmp, "commit", "-q", "-m", "release")
+    _git(tmp, "tag", "-a", "v1.1.0", "-m", "v1.1.0")
+
+    doi = "10.5281/zenodo.1234567"
+    r = subprocess.run([sys.executable, str(tmp / "scripts" / "insert_doi.py"), doi],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+    assert doi in (tmp / "paper" / "arxiv_metadata.txt").read_text()
+    assert "EXTERNAL DOI\n(blank)" in (tmp / "paper" / "arxiv_metadata.txt").read_text()
+    _git(tmp, "commit", "-q", "-am", "Add the v1.1.0 DOI")
+    r = _check_paper(tmp)                       # DOI-only follow-up: accepted
+    assert r.returncode == 0, r.stdout
+
+    p = tmp / "results" / "e1_comparators.json"
+    p.write_text(p.read_text() + "\n")
+    _git(tmp, "commit", "-q", "-am", "touch a result after the release")
+    r = _check_paper(tmp)                       # more than a DOI: refused
+    assert r.returncode == 1 and "beyond a DOI follow-up" in r.stdout
+
+
+def test_paper_gate_catches_an_underfull_box(tmp_path):
+    tmp = _copy_for_paper_gate(tmp_path)
+    p = tmp / "paper" / "shadowmig.log"
+    p.write_text(p.read_text() + "\nUnderfull \\vbox (badness 1490) has occurred while \\output is active []\n")
+    r = _check_paper(tmp)
+    assert r.returncode == 1 and "underfull vbox" in r.stdout

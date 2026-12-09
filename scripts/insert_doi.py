@@ -8,6 +8,13 @@ files and reporting success.
 
 The DOI goes in the paper's artifact statement and in the arXiv COMMENTS field.
 It never goes in arXiv's External DOI field, which is for the paper itself.
+Use the version DOI that Zenodo mints for this release, not the concept DOI
+that resolves to whichever version is newest.
+
+Commit the result on top of the release tag without moving the tag:
+scripts/check_paper.py accepts a HEAD past the tag only when the commits in
+between touch nothing outside release.DOI_FOLLOWUP_PATHS and CITATION.cff
+carries the DOI.
 
 Usage:  python scripts/insert_doi.py 10.5281/zenodo.NNNNNNN
 """
@@ -17,7 +24,7 @@ from __future__ import annotations
 import re
 import sys
 
-from release import REPO, ROOT, VERSION
+from release import REPO, ROOT, TAG, VERSION
 
 
 def edits(doi: str) -> dict:
@@ -36,8 +43,21 @@ def edits(doi: str) -> dict:
             f'doi: "{doi}"\nlicense: MIT\n',
         ),
         ROOT / "paper" / "arxiv_metadata.txt": (
-            f"(release v{VERSION}).",
-            f"(release v{VERSION}); software archived at https://doi.org/{doi}.",
+            f"(release {TAG})\n",
+            f"(release {TAG}; software archived at https://doi.org/{doi})\n",
+        ),
+        ROOT / "BLOCKERS.md": (
+            "## Archival DOI (not minted)\n\n"
+            f"No DOI exists for {TAG}, and the paper, README and `CITATION.cff` claim none.\n"
+            "If the repository is enabled in Zenodo before the release is published, the\n"
+            "release will mint one. It then goes into the paper's artifact statement and\n"
+            "into the arXiv COMMENTS field, never into arXiv's External DOI field, and the\n"
+            "paper and archive are rebuilt (`scripts/insert_doi.py`, after\n"
+            "`scripts/finalize_release.py`).\n",
+            "## Archival DOI\n\n"
+            f"{TAG} is archived at version DOI {doi}, named in `CITATION.cff`, the README,\n"
+            "the paper's artifact statement and the arXiv COMMENTS field (never in arXiv's\n"
+            "External DOI field).\n",
         ),
     }
 
