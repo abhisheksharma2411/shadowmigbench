@@ -305,9 +305,9 @@
     }
   },
   "provenance": {
-    "git": "30c39fe9df9de00987d1963f92e4c4d370e39c8e",
+    "git": "c6167dad952a918b3a0e8433cb97adff59f4222d",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.7",
-    "utc": "2026-12-01T02:22:37Z"
+    "utc": "2026-12-09T23:39:32Z"
   }
 }
