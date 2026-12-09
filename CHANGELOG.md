@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (prepared, not yet tagged or published)
+## 1.1.0 (2026-12-09)
 
 The method behind v1.0.0's headline figures was corrected, and every figure was
 regenerated. This history was a section of the paper in earlier drafts; it lives

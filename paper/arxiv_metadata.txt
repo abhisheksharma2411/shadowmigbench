@@ -11,7 +11,7 @@ CROSS-LIST
 (none)
 
 COMMENTS
-7 pages, 4 figures, 7 tables. Code, corpus, schemas and results: https://github.com/abhisheksharma2411/shadowmigbench
+7 pages, 4 figures, 7 tables. Code, corpus, schemas and results: https://github.com/abhisheksharma2411/shadowmigbench (release v1.1.0)
 
 REPORT NUMBER
 (blank)

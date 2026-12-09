@@ -4,7 +4,7 @@
 its replacement while both consume the same command log, and an executable
 corpus that measures it. The setting is deterministic dual-write migrations.
 
-Prepared release **v1.1.0** (local and untagged; see `BLOCKERS.md`).
+Release **v1.1.0** (2026-12-09).
 Paper: *Behind Is Not Wrong: Live State and Effect Equivalence for Deterministic
 Dual-Write Migrations* (`paper/shadowmig.pdf`). No archival DOI has been minted.
 

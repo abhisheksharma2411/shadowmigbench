@@ -1,4 +1,4 @@
-# Claim-to-evidence matrix, limitations, readiness (prepared release v1.1.0)
+# Claim-to-evidence matrix, limitations, readiness (v1.1.0)
 
 | # | Claim | Evidence | Strength |
 |---|---|---|---|
@@ -37,5 +37,5 @@ recorded here, so this file cannot go stale on them.
 
 ## Readiness
 
-The prepared release v1.1.0 is local: its tag, the GitHub release, a DOI and
-the arXiv upload are not done and need the author's approval (`BLOCKERS.md`).
+Release v1.1.0 is the commit tagged `v1.1.0` (2026-12-09). An archival DOI and the
+arXiv upload are tracked in `BLOCKERS.md`.

@@ -26,6 +26,40 @@ DOCS = ["README.md", "ASSUMPTIONS.md", "BLOCKERS.md", "EXPERIMENTS.md", "NOVELTY
         "REVIEW.md", "CITATION.cff", "CHANGELOG.md", "PEER_REVIEW.md"]
 
 
+def _scripts():
+    import importlib
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        return (importlib.import_module("finalize_release"),
+                importlib.import_module("insert_doi"))
+    finally:
+        sys.path.pop(0)
+
+
+def _to_prepared(tmp: Path) -> None:
+    """Undo insert_doi.py and finalize_release.py in a copy, exactly.
+
+    These controls exercise the pre-release gate, so after the release they run
+    on the prepared state the release was made from. Each reversed edit must
+    match exactly once, which also proves the release edits invert cleanly.
+    """
+    import re
+    finalize, insert_doi = _scripts()
+    cff = (tmp / "CITATION.cff").read_text()
+    steps = []
+    doi = re.search(r'^doi:\s*"?(10\.[^"\s]+)"?\s*$', cff, re.M)
+    if doi:
+        steps += [(p, old, new) for p, (old, new) in insert_doi.edits(doi.group(1)).items()]
+    date = re.search(r"^date-released:\s*(\d{4}-\d{2}-\d{2})", cff, re.M)
+    if date:
+        steps += list(reversed(finalize.edits(date.group(1))))
+    for path, old, new in steps:
+        target = tmp / path.relative_to(ROOT)
+        text = target.read_text()
+        assert text.count(new) == 1, f"cannot reverse release edit in {target.name}: {new[:60]!r}"
+        target.write_text(text.replace(new, old))
+
+
 def _copy(tmp: Path) -> Path:
     for d in ("src", "scripts", "results"):
         shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -36,6 +70,7 @@ def _copy(tmp: Path) -> Path:
         shutil.copy2(ROOT / "paper" / name, tmp / "paper" / name)
     for d in DOCS:
         shutil.copy2(ROOT / d, tmp / d)
+    _to_prepared(tmp)
     return tmp
 
 
@@ -323,3 +358,23 @@ def test_paper_gate_catches_an_underfull_box(tmp_path):
     p.write_text(p.read_text() + "\nUnderfull \\vbox (badness 1490) has occurred while \\output is active []\n")
     r = _check_paper(tmp)
     assert r.returncode == 1 and "underfull vbox" in r.stdout
+
+
+def test_release_edits_round_trip(tmp_path):
+    # Reversing the release edits and applying them again reproduces the
+    # repository's own text byte for byte, released or not.
+    import re
+    tmp = _copy(tmp_path)
+    cff = (ROOT / "CITATION.cff").read_text()
+    date = re.search(r"^date-released:\s*(\d{4}-\d{2}-\d{2})", cff, re.M)
+    if date:
+        r = subprocess.run([sys.executable, str(tmp / "scripts" / "finalize_release.py"),
+                            date.group(1)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout
+    doi = re.search(r'^doi:\s*"?(10\.[^"\s]+)"?\s*$', cff, re.M)
+    if doi:
+        r = subprocess.run([sys.executable, str(tmp / "scripts" / "insert_doi.py"),
+                            doi.group(1)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout
+    for rel in DOCS + ["paper/shadowmig.tex", "paper/arxiv_metadata.txt"]:
+        assert (tmp / rel).read_text() == (ROOT / rel).read_text(), rel

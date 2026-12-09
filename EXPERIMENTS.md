@@ -34,7 +34,7 @@ Workflow: commit code, run every experiment from the clean tree, commit
 results. `scripts/check_provenance.py` rejects results from a dirty tree or from
 more than one commit.
 
-## Iterations for the prepared release v1.1.0 that changed the design
+## Iterations in v1.1.0 that changed the design
 
 **Positions replaced timestamps.** v1.0.0 decided "caught up" by comparing the
 time of the last applied command on each side, and its SQL compared a key

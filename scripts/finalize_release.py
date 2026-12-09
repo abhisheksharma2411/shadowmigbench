@@ -61,20 +61,29 @@ def edits(date: str) -> list[tuple]:
          f"The prepared\nrelease {TAG} supersedes",
          f"Release\n{TAG} supersedes"),
         (ROOT / "BLOCKERS.md",
-         f"## Prepared release {TAG} (tag and GitHub release not created)\n",
-         f"## Release {TAG} ({date})\n"),
-        (ROOT / "BLOCKERS.md",
-         f"The repository holds the prepared release {TAG} locally.",
-         f"Release {TAG} is the commit tagged `{TAG}`."),
-        (ROOT / "BLOCKERS.md",
-         f"Nothing calls {TAG} released: `CITATION.cff` has\n"
-         f"no `date-released`, and the paper and arXiv COMMENTS name only the repository.\n"
-         f"`scripts/check_paper.py` fails if any of them claims the release before the\n"
-         f"`{TAG}` tag exists and points at HEAD.",
-         f"`CITATION.cff` carries its date, and the\n"
-         f"paper's artifact statement and arXiv COMMENTS name it. `scripts/check_paper.py`\n"
-         f"accepts those claims only while the tag points at HEAD, or at the parent of a\n"
-         f"DOI-only follow-up commit."),
+         "Everything below needs the author's accounts or decision. None of it can be done\n"
+         "from this checkout, and none of it has been done.\n\n"
+         f"## Prepared release {TAG} (tag and GitHub release not created)\n\n"
+         f"The repository holds the prepared release {TAG} locally. The existing\n"
+         f"`v1.0.0` tag is unchanged. Nothing calls {TAG} released: `CITATION.cff` has\n"
+         "no `date-released`, and the paper and arXiv COMMENTS name only the repository.\n"
+         "`scripts/check_paper.py` fails if any of them claims the release before the\n"
+         f"`{TAG}` tag exists and points at HEAD.\n\n"
+         "On release day, with the author's approval:\n\n"
+         "    python scripts/finalize_release.py YYYY-MM-DD   # date, paper, COMMENTS, README\n"
+         "    make arxiv\n"
+         f'    git commit -s -am "Finalize {TAG}"\n'
+         f'    git tag -a {TAG} -m "{TAG}"\n'
+         "    make check-paper                                # passes only once tagged\n"
+         f"    git push origin main {TAG}                     # then publish the GitHub release\n",
+         "Everything below needs the author's accounts or decision.\n\n"
+         f"## Release {TAG} ({date})\n\n"
+         f"Release {TAG} is the commit tagged `{TAG}`; the `v1.0.0` tag is unchanged.\n"
+         "`CITATION.cff` carries its date, and the paper's artifact statement and arXiv\n"
+         "COMMENTS name it. `scripts/check_paper.py` accepts those claims only while the\n"
+         "tag points at HEAD, or at the parent of a DOI-only follow-up commit. The tag is\n"
+         f"published with `main` (`git push origin main {TAG}`, never forced), and the\n"
+         "GitHub release is created from it.\n"),
     ]
 
 

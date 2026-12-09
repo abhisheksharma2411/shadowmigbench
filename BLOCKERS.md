@@ -1,24 +1,15 @@
 # Blockers
 
-Everything below needs the author's accounts or decision. None of it can be done
-from this checkout, and none of it has been done.
+Everything below needs the author's accounts or decision.
 
-## Prepared release v1.1.0 (tag and GitHub release not created)
+## Release v1.1.0 (2026-12-09)
 
-The repository holds the prepared release v1.1.0 locally. The existing
-`v1.0.0` tag is unchanged. Nothing calls v1.1.0 released: `CITATION.cff` has
-no `date-released`, and the paper and arXiv COMMENTS name only the repository.
-`scripts/check_paper.py` fails if any of them claims the release before the
-`v1.1.0` tag exists and points at HEAD.
-
-On release day, with the author's approval:
-
-    python scripts/finalize_release.py YYYY-MM-DD   # date, paper, COMMENTS, README
-    make arxiv
-    git commit -s -am "Finalize v1.1.0"
-    git tag -a v1.1.0 -m "v1.1.0"
-    make check-paper                                # passes only once tagged
-    git push origin main v1.1.0                     # then publish the GitHub release
+Release v1.1.0 is the commit tagged `v1.1.0`; the `v1.0.0` tag is unchanged.
+`CITATION.cff` carries its date, and the paper's artifact statement and arXiv
+COMMENTS name it. `scripts/check_paper.py` accepts those claims only while the
+tag points at HEAD, or at the parent of a DOI-only follow-up commit. The tag is
+published with `main` (`git push origin main v1.1.0`, never forced), and the
+GitHub release is created from it.
 
 ## Archival DOI (not minted)
 
